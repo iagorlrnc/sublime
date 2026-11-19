@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { Award, HeartHandshake, Rocket, Target } from "lucide-react";
 import { getSettings } from "@/lib/data";
+import aboutImg from "../../../../public/images/about.png";
 
 export const metadata: Metadata = {
   title: "Sobre nós",
@@ -30,7 +31,7 @@ export default async function SobrePage() {
       <section className="py-20">
         <div className="container-page grid items-center gap-14 lg:grid-cols-2">
           <div className="relative aspect-[4/3] overflow-hidden rounded-3xl shadow-2xl">
-            <Image src="/images/about.png" alt="Sublime" fill sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover" />
+            <Image src={aboutImg} alt="Sublime" fill sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover" />
           </div>
           <div>
             <span className="eyebrow">Nossa história</span>

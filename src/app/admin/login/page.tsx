@@ -5,6 +5,7 @@ import { AlertTriangle } from "lucide-react";
 import { LogoMark } from "@/components/Logo";
 import { LoginForm } from "@/components/admin/LoginForm";
 import { isSupabaseConfigured } from "@/lib/supabase/server";
+import heroBg from "../../../../public/images/hero.png";
 
 export const metadata: Metadata = {
   title: "Entrar no painel",
@@ -17,7 +18,7 @@ export default function LoginPage() {
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
       <div className="relative hidden overflow-hidden bg-ink-950 lg:block">
-        <Image src="/images/hero.png" alt="" fill sizes="50vw" className="object-cover opacity-40" priority />
+        <Image src={heroBg} alt="" fill sizes="50vw" className="object-cover opacity-40" priority />
         <div className="absolute inset-0 bg-gradient-to-br from-brand-800/80 via-ink-950/80 to-ink-950" />
         <div className="bg-grid absolute inset-0 opacity-40" />
         <div className="relative flex h-full flex-col justify-between p-12 text-white">

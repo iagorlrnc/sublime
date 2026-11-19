@@ -66,10 +66,10 @@ export const CHART_INFANTIL: SizeChart = {
 };
 
 export const DEMO_CATEGORIES: Category[] = [
-  { id: "c1", name: "Camisetas Personalizadas", slug: "camisetas-personalizadas", description: "Camisetas com a sua arte para eventos, empresas, igrejas, formaturas e muito mais.", image_url: "/images/camiseta-personalizada.jpg", sort_order: 1, active: true },
+  { id: "c1", name: "Camisetas Personalizadas", slug: "camisetas-personalizadas", description: "Camisetas com a sua arte para eventos, empresas, igrejas, formaturas e muito mais.", image_url: "/images/camiseta-personalizada.png", sort_order: 1, active: true },
   { id: "c2", name: "Uniformes Esportivos", slug: "uniformes-esportivos", description: "Jogos completos para futebol, futsal, vôlei, corrida e ciclismo com sublimação total.", image_url: null, sort_order: 2, active: true },
   { id: "c3", name: "Camisetas para Pesca", slug: "camisetas-para-pesca", description: "Proteção UV50+, tecido leve e estampas exclusivas para o seu torneio ou equipe.", image_url: null, sort_order: 3, active: true },
-  { id: "c4", name: "Uniformes Profissionais", slug: "uniformes-profissionais", description: "Polos, camisas, jalecos e fardamentos que valorizam a imagem da sua empresa.", image_url: "/images/polo-empresarial.jpg", sort_order: 4, active: true },
+  { id: "c4", name: "Uniformes Profissionais", slug: "uniformes-profissionais", description: "Polos, camisas, jalecos e fardamentos que valorizam a imagem da sua empresa.", image_url: "/images/polo-empresarial.png", sort_order: 4, active: true },
 ];
 
 const base = {
@@ -103,7 +103,7 @@ export const DEMO_PRODUCTS: Product[] = [
     ],
     sizes: ["PP", "P", "M", "G", "GG", "XG", "XGG"],
     size_chart: CHART_CAMISETA,
-    images: ["/images/camiseta-personalizada.jpg"],
+    images: ["/images/camiseta-personalizada.png"],
     featured: true,
     sort_order: 1,
     category: { id: "c1", name: "Camisetas Personalizadas", slug: "camisetas-personalizadas" },
@@ -229,7 +229,7 @@ export const DEMO_PRODUCTS: Product[] = [
     ],
     sizes: ["P", "M", "G", "GG", "XG"],
     size_chart: CHART_POLO,
-    images: ["/images/polo-empresarial.jpg"],
+    images: ["/images/polo-empresarial.png"],
     featured: true,
     sort_order: 6,
     category: { id: "c4", name: "Uniformes Profissionais", slug: "uniformes-profissionais" },
