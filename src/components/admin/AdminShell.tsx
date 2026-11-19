@@ -85,7 +85,7 @@ export function AdminShell({ user, newQuotes, siteUrl, children }: Props) {
           <p className="text-[11px] text-slate-400">Painel administrativo</p>
         </div>
       </div>
-      <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-4">
+      <nav className="scrollbar-dark flex-1 space-y-6 overflow-y-auto px-3 py-4">
         {GROUPS.map((group) => {
           const items = group.items.filter((i) => !("adminOnly" in i && i.adminOnly) || user.role === "admin");
           if (!items.length) return null;
