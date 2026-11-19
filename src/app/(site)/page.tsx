@@ -19,6 +19,7 @@ import { ProductCard } from "@/components/site/ProductCard";
 import { ProductImage } from "@/components/ProductImage";
 import { InstagramIcon, WhatsAppIcon } from "@/components/icons";
 import { HeroCarousel } from "@/components/site/HeroCarousel";
+import heroBg from "../../../public/images/hero.png";
 import { getBanners, getCategories, getFaqs, getFeaturedProducts, getSettings, getTestimonials } from "@/lib/data";
 import { whatsappLink } from "@/lib/utils";
 
@@ -45,7 +46,7 @@ export default async function HomePage() {
         <HeroCarousel banners={banners} />
       ) : (
         <section className="relative overflow-hidden bg-ink-950">
-          <Image src="/images/hero.png" alt="" aria-hidden="true" fill priority sizes="100vw" className="object-cover object-right" />
+          <Image src={heroBg} alt="" aria-hidden="true" fill priority sizes="100vw" className="object-cover object-right" />
           <div className="absolute inset-0 bg-gradient-to-r from-ink-950/70 via-ink-950/30 to-transparent" />
           <div className="container-page relative grid min-h-[560px] items-center py-20 lg:min-h-[640px]">
             <div className="max-w-2xl animate-fade-up">

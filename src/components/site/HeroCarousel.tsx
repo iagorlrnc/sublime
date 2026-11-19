@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import type { Banner } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import heroFallback from "../../../public/images/hero.png";
 
 export function HeroCarousel({ banners }: { banners: Banner[] }) {
   const [index, setIndex] = useState(0);
@@ -31,7 +32,7 @@ export function HeroCarousel({ banners }: { banners: Banner[] }) {
           aria-hidden={i !== index}
         >
           <Image
-            src={b.image_url || "/images/hero.png"}
+            src={b.image_url || heroFallback}
             alt={b.title}
             fill
             priority={i === 0}
