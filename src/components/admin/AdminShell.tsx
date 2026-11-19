@@ -164,7 +164,7 @@ export function AdminShell({ user, newQuotes, siteUrl, children }: Props) {
               <p className="text-sm font-semibold text-slate-900">{user.name}</p>
               <p className="text-xs text-slate-500 capitalize">{user.role === "admin" ? "Administrador" : "Editor"}</p>
             </div>
-            <Link href="/perfil" className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-700 font-bold text-white">
+            <Link href={`${basePath}/perfil`} className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-700 font-bold text-white">
               {user.name.charAt(0).toUpperCase()}
             </Link>
           </div>

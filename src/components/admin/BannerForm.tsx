@@ -6,9 +6,11 @@ import { ArrowLeft } from "lucide-react";
 import { saveBanner } from "@/app/admin/actions/content";
 import { ImageUpload } from "@/components/admin/ImageUpload";
 import { Checkbox, FormMessage, SubmitButton } from "@/components/admin/ui";
+import { useAdminPrefix } from "@/lib/admin-prefix";
 import type { ActionResult, Banner } from "@/lib/types";
 
 export function BannerForm({ banner }: { banner?: Banner | null }) {
+  const prefix = useAdminPrefix();
   const [state, action] = useActionState<ActionResult | null, FormData>(saveBanner, null);
   const [imageUrl, setImageUrl] = useState(banner?.image_url ?? "");
 
@@ -17,7 +19,7 @@ export function BannerForm({ banner }: { banner?: Banner | null }) {
       {banner?.id && <input type="hidden" name="id" value={banner.id} />}
       <input type="hidden" name="image_url" value={imageUrl} />
 
-      <Link href="/banners" className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-brand-700">
+      <Link href={`${prefix}/banners`} className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-brand-700">
         <ArrowLeft className="h-4 w-4" /> Voltar aos banners
       </Link>
 
@@ -54,7 +56,7 @@ export function BannerForm({ banner }: { banner?: Banner | null }) {
       </div>
 
       <div className="flex justify-end gap-3">
-        <Link href="/banners" className="btn btn-secondary">Cancelar</Link>
+        <Link href={`${prefix}/banners`} className="btn btn-secondary">Cancelar</Link>
         <SubmitButton>{banner ? "Salvar alterações" : "Criar banner"}</SubmitButton>
       </div>
     </form>
