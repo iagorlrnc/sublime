@@ -57,7 +57,7 @@ export function Footer({ settings, categories }: { settings: Settings; categorie
           <h3 className="mb-4 text-sm font-bold tracking-wider text-white uppercase">Institucional</h3>
           <ul className="space-y-2.5 text-sm">
             <li><Link href="/produtos" className="transition hover:text-white">Catálogo de produtos</Link></li>
-            <li><Link href="/sobre" className="transition hover:text-white">Sobre a 63 Uniformes</Link></li>
+            <li><Link href="/sobre" className="transition hover:text-white">Sobre a Sublime</Link></li>
             <li><Link href="/contato" className="transition hover:text-white">Solicitar orçamento</Link></li>
             <li><Link href="/perguntas-frequentes" className="transition hover:text-white">Perguntas frequentes</Link></li>
           </ul>

@@ -29,7 +29,7 @@ export default function RecuperarSenhaPage() {
       <div className="w-full max-w-md">
         <div className="mb-8 flex items-center gap-3">
           <LogoMark className="h-12 w-12" />
-          <span className="font-display text-xl font-black text-brand-700 italic">63 UNIFORMES</span>
+          <span className="font-display text-xl font-black tracking-[0.12em] text-brand-700">SUBLIME</span>
         </div>
         <div className="card p-7">
           {sent ? (

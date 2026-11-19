@@ -80,7 +80,7 @@ export function AdminShell({ user, newQuotes, siteUrl, children }: Props) {
       <div className="flex h-16 items-center gap-3 px-5">
         <LogoMark className="h-9 w-9" />
         <div className="leading-tight">
-          <p className="font-display text-sm font-black text-white italic">63 UNIFORMES</p>
+          <p className="font-display text-sm font-black tracking-[0.12em] text-white">SUBLIME</p>
           <p className="text-[11px] text-slate-400">Painel administrativo</p>
         </div>
       </div>

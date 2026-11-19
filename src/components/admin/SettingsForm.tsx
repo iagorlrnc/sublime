@@ -57,7 +57,7 @@ export function SettingsForm({ settings }: { settings: Settings }) {
           </div>
           <div>
             <label className="label" htmlFor="s-ig">Instagram (usuário sem @)</label>
-            <input id="s-ig" name="instagram" defaultValue={settings.instagram ?? ""} className="input" placeholder="63uniformespmw" />
+            <input id="s-ig" name="instagram" defaultValue={settings.instagram ?? ""} className="input" placeholder="sublimesports" />
           </div>
           <div>
             <label className="label" htmlFor="s-city">Cidade / UF</label>

@@ -365,7 +365,7 @@ function packGlb(meshEntries, morphNames, rootExtras) {
   const binBuf = Buffer.concat(chunks);
 
   const gltf = {
-    asset: { version: "2.0", generator: "63 Uniformes MakeHuman CC0 Mannequin Builder" },
+    asset: { version: "2.0", generator: "Sublime MakeHuman CC0 Mannequin Builder" },
     scene: 0,
     scenes: [{ name: "Scene", nodes: [rootIdx] }],
     nodes,

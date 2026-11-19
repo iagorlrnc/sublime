@@ -235,7 +235,7 @@ export interface UnderwearSet {
 }
 
 const UNDERWEAR_COLOR = 0x23272f;
-const UNDERWEAR_TRIM = 0x1d1fd8;
+const UNDERWEAR_TRIM = 0x111111;
 
 export function buildUnderwear(surf: BodySurface, gender: Gender, lines: BodyLines): UnderwearSet {
   const fabric = fabricMaterial({ color: UNDERWEAR_COLOR, roughness: 0.7, sheen: 0.8, bumpScale: 0.35 });
@@ -644,7 +644,7 @@ function buildTorsoGarment(o: TorsoGarmentOptions, slicesIn?: BodySlices): Torso
 /* Camiseta básica padronizada (mesma peça para todos os produtos)      */
 /* ------------------------------------------------------------------ */
 
-export const STANDARD_TEE_COLOR = "#1d4ed8";
+export const STANDARD_TEE_COLOR = "#1a1a1a";
 
 export interface ShirtParams {
   surf: BodySurface;

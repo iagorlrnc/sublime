@@ -6,12 +6,12 @@ import { getCategories, getProducts } from "@/lib/data";
 
 export const metadata: Metadata = {
   title: "Categorias",
-  description: "Conheça as linhas da 63 Uniformes: camisetas personalizadas, uniformes esportivos, profissionais e camisas de pesca.",
+  description: "Conheça as linhas da Sublime: camisetas personalizadas, uniformes esportivos, profissionais e camisas de pesca.",
 };
 
 export const revalidate = 60;
 
-const CATEGORY_COLORS = ["#1D1FD8", "#0EA5E9", "#CA8A04", "#1E293B", "#16A34A", "#DC2626"];
+const CATEGORY_COLORS = ["#111111", "#3F3F46", "#27272A", "#52525B", "#18181B", "#71717A"];
 
 export default async function CategoriasPage() {
   const [categories, products] = await Promise.all([getCategories(), getProducts()]);
@@ -71,7 +71,7 @@ export default async function CategoriasPage() {
                       </span>
                       <h2 className="mt-3 text-2xl font-extrabold text-white">{c.name}</h2>
                       {c.description && <p className="mt-2 line-clamp-2 text-sm text-slate-300">{c.description}</p>}
-                      <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-sky-300">
+                      <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-neutral-300">
                         Ver produtos <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                       </span>
                     </div>

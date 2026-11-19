@@ -107,7 +107,7 @@ export default async function QuotesPage({ searchParams }: { searchParams: Searc
               </thead>
               <tbody>
                 {quotes.map((q) => {
-                  const replyMsg = `Olá, ${q.name}! Recebemos seu pedido de orçamento na 63 Uniformes${q.product_name ? ` referente a "${q.product_name}"` : ""}. Como posso ajudar?`;
+                  const replyMsg = `Olá, ${q.name}! Recebemos seu pedido de orçamento na Sublime${q.product_name ? ` referente a "${q.product_name}"` : ""}. Como posso ajudar?`;
                   const customerWa = whatsappLink(q.phone.startsWith("55") ? q.phone : `55${q.phone.replace(/\D/g, "")}`, replyMsg);
                   return (
                     <tr key={q.id}>

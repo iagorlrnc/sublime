@@ -55,7 +55,7 @@ export default async function BannersPage() {
                       <div className="flex items-center gap-3">
                         <div className="h-12 w-20 shrink-0 overflow-hidden rounded-lg bg-slate-200">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={b.image_url || "/images/hero.jpg"} alt={b.title} className="h-full w-full object-cover" />
+                          <img src={b.image_url || "/images/hero.png"} alt={b.title} className="h-full w-full object-cover" />
                         </div>
                         <div>
                           <Link href={`/banners/${b.id}`} className="font-bold text-slate-900 hover:text-brand-700">

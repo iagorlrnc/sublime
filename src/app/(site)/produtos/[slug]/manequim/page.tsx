@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!product) return { title: "Manequim virtual" };
   return {
     title: `Manequim Virtual 3D — ${product.name}`,
-    description: `Ajuste suas medidas no manequim 3D e descubra o tamanho ideal de ${product.name} na 63 Uniformes.`,
+    description: `Ajuste suas medidas no manequim 3D e descubra o tamanho ideal de ${product.name} na Sublime.`,
   };
 }
 

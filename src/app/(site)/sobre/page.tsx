@@ -6,7 +6,7 @@ import { getSettings } from "@/lib/data";
 
 export const metadata: Metadata = {
   title: "Sobre nós",
-  description: "Conheça a 63 Uniformes, referência em uniformes profissionais em Palmas - TO.",
+  description: "Conheça a Sublime, referência em uniformes profissionais em Palmas - TO.",
 };
 
 export const revalidate = 60;
@@ -30,7 +30,7 @@ export default async function SobrePage() {
       <section className="py-20">
         <div className="container-page grid items-center gap-14 lg:grid-cols-2">
           <div className="relative aspect-[4/3] overflow-hidden rounded-3xl shadow-2xl">
-            <Image src="/images/hero.jpg" alt="Equipe 63 Uniformes" fill sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover" />
+            <Image src="/images/about.png" alt="Sublime" fill sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover" />
           </div>
           <div>
             <span className="eyebrow">Nossa história</span>

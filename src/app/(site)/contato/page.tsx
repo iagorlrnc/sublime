@@ -7,7 +7,7 @@ import { whatsappLink } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Contato e orçamento",
-  description: "Solicite um orçamento de camisetas personalizadas e uniformes com a 63 Uniformes.",
+  description: "Solicite um orçamento de camisetas personalizadas e uniformes com a Sublime.",
 };
 
 export const revalidate = 60;

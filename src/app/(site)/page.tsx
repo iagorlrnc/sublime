@@ -24,7 +24,7 @@ import { whatsappLink } from "@/lib/utils";
 
 export const revalidate = 60;
 
-const CATEGORY_COLORS = ["#1D1FD8", "#0EA5E9", "#CA8A04", "#1E293B", "#16A34A", "#DC2626"];
+const CATEGORY_COLORS = ["#111111", "#3F3F46", "#27272A", "#52525B", "#18181B", "#71717A"];
 
 export default async function HomePage() {
   const [settings, categories, featured, testimonials, faqs, banners] = await Promise.all([
@@ -45,20 +45,19 @@ export default async function HomePage() {
         <HeroCarousel banners={banners} />
       ) : (
         <section className="relative overflow-hidden bg-ink-950">
-          <Image src="/images/hero.jpg" alt="Equipe vestindo uniformes 63 Uniformes" fill priority sizes="100vw" className="object-cover object-right opacity-80" />
-          <div className="absolute inset-0 bg-gradient-to-r from-ink-950 via-ink-950/85 to-brand-900/10" />
-          <div className="bg-grid absolute inset-0 opacity-30" />
+          <Image src="/images/hero.png" alt="" aria-hidden="true" fill priority sizes="100vw" className="object-cover object-right" />
+          <div className="absolute inset-0 bg-gradient-to-r from-ink-950/70 via-ink-950/30 to-transparent" />
           <div className="container-page relative grid min-h-[560px] items-center py-20 lg:min-h-[640px]">
             <div className="max-w-2xl animate-fade-up">
               <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-xs font-bold tracking-wider text-brand-100 uppercase ring-1 ring-white/20 backdrop-blur">
-                <BadgeCheck className="h-4 w-4 text-sky-300" /> {settings.tagline}
+                <BadgeCheck className="h-4 w-4 text-neutral-300" /> {settings.tagline}
               </span>
               <h1 className="mt-6 text-4xl leading-[1.05] font-black tracking-tight text-white sm:text-5xl lg:text-6xl">
                 {settings.hero_title}
               </h1>
               <p className="mt-6 max-w-xl text-lg leading-relaxed text-slate-300">{settings.hero_subtitle}</p>
               <div className="mt-9 flex flex-wrap gap-3">
-                <Link href="/produtos" className="btn btn-primary btn-lg">
+                <Link href="/produtos" className="btn btn-lg bg-white text-brand-700 shadow-lg hover:bg-brand-100">
                   Ver catálogo <ArrowRight className="h-5 w-5" />
                 </Link>
                 <a href={wa} target="_blank" rel="noopener noreferrer" className="btn btn-lg bg-white/10 text-white ring-1 ring-white/25 backdrop-blur hover:bg-white/20">
@@ -66,9 +65,9 @@ export default async function HomePage() {
                 </a>
               </div>
               <div className="mt-10 flex flex-wrap gap-x-8 gap-y-3 text-sm text-slate-300">
-                <span className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-sky-300" /> Qualidade garantida</span>
-                <span className="flex items-center gap-2"><Palette className="h-4 w-4 text-sky-300" /> Arte grátis</span>
-                <span className="flex items-center gap-2"><Truck className="h-4 w-4 text-sky-300" /> Envio para todo o Brasil</span>
+                <span className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-neutral-300" /> Qualidade garantida</span>
+                <span className="flex items-center gap-2"><Palette className="h-4 w-4 text-neutral-300" /> Arte grátis</span>
+                <span className="flex items-center gap-2"><Truck className="h-4 w-4 text-neutral-300" /> Envio para todo o Brasil</span>
               </div>
             </div>
           </div>
@@ -121,7 +120,7 @@ export default async function HomePage() {
                 <div className="relative">
                   <h3 className="text-xl font-extrabold text-white">{c.name}</h3>
                   {c.description && <p className="mt-2 line-clamp-2 text-sm text-slate-300">{c.description}</p>}
-                  <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-sky-300">
+                  <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-neutral-300">
                     Ver produtos <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                   </span>
                 </div>
@@ -179,7 +178,7 @@ export default async function HomePage() {
             </div>
           </div>
           <div className="relative">
-            <div className="absolute -inset-4 -z-10 rotate-3 rounded-[2.5rem] bg-gradient-to-br from-brand-700 to-sky-500 opacity-20 blur-2xl" />
+            <div className="absolute -inset-4 -z-10 rotate-3 rounded-[2.5rem] bg-gradient-to-br from-brand-700 to-neutral-500 opacity-20 blur-2xl" />
             <div className="grid grid-cols-2 gap-4">
               <div className="relative aspect-[3/4] overflow-hidden rounded-3xl shadow-2xl">
                 <Image src="/images/camiseta-personalizada.jpg" alt="Camiseta personalizada" fill sizes="(max-width: 1024px) 50vw, 25vw" className="object-cover" />
@@ -208,7 +207,7 @@ export default async function HomePage() {
               { icon: Clock, title: "4. Produção e entrega", text: "Produzimos com agilidade e entregamos no prazo combinado." },
             ].map(({ icon: Icon, title, text }) => (
               <div key={title} className="rounded-3xl bg-white/5 p-7 ring-1 ring-white/10 backdrop-blur transition hover:bg-white/10">
-                <Icon className="h-8 w-8 text-sky-300" />
+                <Icon className="h-8 w-8 text-neutral-300" />
                 <h3 className="mt-5 text-lg font-bold text-white">{title}</h3>
                 <p className="mt-2 text-sm text-brand-100">{text}</p>
               </div>

@@ -6,7 +6,7 @@ import { signOut } from "@/app/admin/actions/auth";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
-  title: { default: "Painel", template: "%s | Painel 63 Uniformes" },
+  title: { default: "Painel", template: "%s | Painel Sublime" },
   robots: { index: false, follow: false },
 };
 

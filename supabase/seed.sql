@@ -1,5 +1,5 @@
 -- =====================================================================
--- 63 UNIFORMES - Dados iniciais (Seed)
+-- SUBLIME - Dados iniciais (Seed)
 -- Execute no SQL Editor do Supabase APÓS o schema.sql.
 -- É idempotente para categorias, produtos e configurações.
 -- =====================================================================
@@ -9,15 +9,15 @@
 -- ---------------------------------------------------------------------
 update public.settings
 set
-  store_name      = '63 Uniformes',
+  store_name      = 'Sublime',
   tagline         = 'Referência em uniformes profissionais!',
   hero_title      = 'Uniformes que vestem a sua marca',
   hero_subtitle   = 'Camisetas personalizadas, uniformes esportivos, profissionais e camisetas para pesca com qualidade, conforto e acabamento impecável.',
-  about           = E'A 63 Uniformes nasceu em Palmas - TO com um propósito: vestir empresas, equipes e pessoas com uniformes de qualidade, que transmitem identidade e orgulho.\n\nTrabalhamos com as melhores malhas e as técnicas mais modernas de personalização — sublimação total, silk screen, DTF e bordado computadorizado — para entregar peças duráveis, confortáveis e com acabamento impecável.',
+  about           = E'A Sublime nasceu em Palmas - TO com um propósito: vestir empresas, equipes e pessoas com uniformes de qualidade, que transmitem identidade e orgulho.\n\nTrabalhamos com as melhores malhas e as técnicas mais modernas de personalização — sublimação total, silk screen, DTF e bordado computadorizado — para entregar peças duráveis, confortáveis e com acabamento impecável.',
   whatsapp        = '5563999999999',
   phone           = '(63) 99999-9999',
-  email           = 'contato@63uniformes.com.br',
-  instagram       = '63uniformespmw',
+  email           = 'contato@sublime.com.br',
+  instagram       = 'sublimesports',
   address         = 'Palmas - Tocantins',
   city            = 'Palmas - TO',
   opening_hours   = 'Seg a Sex: 08h às 18h | Sáb: 08h às 12h',

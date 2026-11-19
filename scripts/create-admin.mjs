@@ -33,7 +33,7 @@ const supabase = createClient(url, serviceKey, {
 
 const rl = createInterface({ input, output });
 try {
-  console.log("\n=== Criar administrador - 63 Uniformes ===\n");
+  console.log("\n=== Criar administrador - Sublime ===\n");
   const fullName = (await rl.question("Nome completo: ")).trim() || "Administrador";
   const email = (await rl.question("E-mail: ")).trim().toLowerCase();
   const password = (await rl.question("Senha (mín. 6 caracteres): ")).trim();

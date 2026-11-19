@@ -1,6 +1,6 @@
-# 63 Uniformes — Vitrine Online & Painel Administrativo
+# Sublime — Vitrine Online & Painel Administrativo
 
-Site institucional e vitrine de produtos da **63 Uniformes** (`@63uniformespmw`, Palmas - TO), com painel administrativo completo acessível exclusivamente pelo subdomínio `admin.*`, desenvolvido com **Next.js (App Router)**, **TypeScript**, **Tailwind CSS v4** e **Supabase** (Auth, PostgreSQL com RLS e Storage).
+Site institucional e vitrine de produtos da **Sublime** (`@sublimesports`, Palmas - TO), com painel administrativo completo acessível exclusivamente pelo subdomínio `admin.*`, desenvolvido com **Next.js (App Router)**, **TypeScript**, **Tailwind CSS v4** e **Supabase** (Auth, PostgreSQL com RLS e Storage).
 
 ---
 
@@ -43,7 +43,7 @@ npm install
 ### 2. Configurar o Supabase
 1. Crie um projeto gratuito em [supabase.com](https://supabase.com).
 2. No **SQL Editor**, execute o conteúdo de [`supabase/schema.sql`](supabase/schema.sql) para criar as tabelas, triggers, políticas RLS e o bucket `media` no Storage.
-3. *(Opcional, recomendado)* Execute [`supabase/seed.sql`](supabase/seed.sql) para popular categorias, modelos de tabela de medidas, produtos de exemplo, depoimentos, FAQ e configurações da 63 Uniformes.
+3. *(Opcional, recomendado)* Execute [`supabase/seed.sql`](supabase/seed.sql) para popular categorias, modelos de tabela de medidas, produtos de exemplo, depoimentos, FAQ e configurações da Sublime.
 4. Copie `.env.example` para `.env.local` e preencha as chaves em **Project Settings > API**:
 ```env
 NEXT_PUBLIC_SUPABASE_URL=https://seu-projeto.supabase.co
@@ -72,7 +72,7 @@ npm run dev
 
 > Navegadores modernos (Chrome, Edge, Firefox) resolvem `*.localhost` automaticamente para `127.0.0.1`, sem precisar editar o arquivo `hosts`.
 
-> **Modo demonstração**: mesmo antes de preencher o `.env.local`, a vitrine pública funciona exibindo dados de exemplo da 63 Uniformes.
+> **Modo demonstração**: mesmo antes de preencher o `.env.local`, a vitrine pública funciona exibindo dados de exemplo da Sublime.
 
 ---
 

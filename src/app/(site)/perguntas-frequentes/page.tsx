@@ -7,7 +7,7 @@ import { whatsappLink } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Perguntas frequentes",
-  description: "Tire suas dúvidas sobre pedidos, prazos, tamanhos e personalização de uniformes da 63 Uniformes.",
+  description: "Tire suas dúvidas sobre pedidos, prazos, tamanhos e personalização de uniformes da Sublime.",
 };
 
 export const revalidate = 60;

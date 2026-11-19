@@ -31,20 +31,20 @@ export function HeroCarousel({ banners }: { banners: Banner[] }) {
           aria-hidden={i !== index}
         >
           <Image
-            src={b.image_url || "/images/hero.jpg"}
+            src={b.image_url || "/images/hero.png"}
             alt={b.title}
             fill
             priority={i === 0}
             sizes="100vw"
-            className="object-cover opacity-80"
+            className="object-cover object-right"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-ink-950 via-ink-950/75 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-r from-ink-950/70 via-ink-950/30 to-transparent" />
           <div className="container-page relative flex min-h-[560px] items-center py-20 lg:min-h-[640px]">
             <div className="max-w-2xl">
               <h1 className="text-4xl leading-[1.05] font-black tracking-tight text-white sm:text-5xl lg:text-6xl">{b.title}</h1>
               {b.subtitle && <p className="mt-6 max-w-xl text-lg text-slate-300">{b.subtitle}</p>}
               {b.button_label && b.button_link && (
-                <Link href={b.button_link} className="btn btn-primary btn-lg mt-9">
+                <Link href={b.button_link} className="btn btn-lg mt-9 bg-white text-brand-700 shadow-lg hover:bg-brand-100">
                   {b.button_label} <ArrowRight className="h-5 w-5" />
                 </Link>
               )}

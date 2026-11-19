@@ -51,7 +51,7 @@ export function Header({ whatsappUrl, phone }: { whatsappUrl: string; phone?: st
         </div>
       </div>
       <div className="container-page flex h-18 items-center justify-between gap-6 py-3">
-        <Link href="/" aria-label="63 Uniformes - Início">
+        <Link href="/" aria-label="Sublime - Início">
           <Logo />
         </Link>
 

@@ -1,5 +1,5 @@
 -- =====================================================================
--- 63 UNIFORMES - Schema do banco de dados (Supabase / PostgreSQL)
+-- SUBLIME - Schema do banco de dados (Supabase / PostgreSQL)
 -- Execute este arquivo no SQL Editor do Supabase (uma única vez).
 -- Depois execute o seed.sql (opcional, dados de exemplo).
 -- =====================================================================
@@ -229,7 +229,7 @@ create table if not exists public.faqs (
 -- ---------------------------------------------------------------------
 create table if not exists public.settings (
   id               int primary key default 1 check (id = 1),
-  store_name       text not null default '63 Uniformes',
+  store_name       text not null default 'Sublime',
   tagline          text default 'Referência em uniformes profissionais!',
   hero_title       text default 'Uniformes que vestem a sua marca',
   hero_subtitle    text default 'Camisetas personalizadas, uniformes esportivos, profissionais e camisetas para pesca com qualidade e acabamento impecável.',
@@ -237,7 +237,7 @@ create table if not exists public.settings (
   whatsapp         text default '5563999999999',
   phone            text,
   email            text,
-  instagram        text default '63uniformespmw',
+  instagram        text default 'sublimesports',
   address          text,
   city             text default 'Palmas - TO',
   opening_hours    text default 'Seg a Sex: 08h às 18h | Sáb: 08h às 12h',

@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return {
     title: product.name,
     description: product.short_description ?? undefined,
-    openGraph: { images: product.images[0] ? [product.images[0]] : ["/images/hero.jpg"] },
+    openGraph: { images: product.images[0] ? [product.images[0]] : ["/images/hero.png"] },
   };
 }
 

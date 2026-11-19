@@ -22,7 +22,7 @@ export default async function QuoteDetailPage({ params }: { params: Params }) {
   const phoneDigits = q.phone.replace(/\D/g, "");
   const waHref = whatsappLink(
     phoneDigits.startsWith("55") ? phoneDigits : `55${phoneDigits}`,
-    `Olá, ${q.name}! Aqui é da 63 Uniformes, recebemos seu pedido de orçamento${q.product_name ? ` para "${q.product_name}"` : ""}.`,
+    `Olá, ${q.name}! Aqui é da Sublime, recebemos seu pedido de orçamento${q.product_name ? ` para "${q.product_name}"` : ""}.`,
   );
 
   return (

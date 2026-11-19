@@ -1,8 +1,8 @@
 {
-  "name": "63-uniformes",
+  "name": "sublime-uniformes",
   "version": "1.0.0",
   "private": true,
-  "description": "Vitrine online e painel administrativo da 63 Uniformes",
+  "description": "Vitrine online e painel administrativo da Sublime",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

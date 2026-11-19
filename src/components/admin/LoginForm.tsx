@@ -51,7 +51,7 @@ export function LoginForm({ disabled }: { disabled?: boolean }) {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             className="input pl-10"
-            placeholder="admin@63uniformes.com.br"
+            placeholder="admin@sublime.com.br"
             disabled={disabled}
           />
         </div>

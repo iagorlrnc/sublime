@@ -24,7 +24,7 @@ function makeCanvas(w: number, h: number) {
 function floorTexture() {
   const { c, ctx } = makeCanvas(2048, 2048);
   const mid = 1024;
-  ctx.fillStyle = "#0a0f1d";
+  ctx.fillStyle = "#0a0a0a";
   ctx.fillRect(0, 0, 2048, 2048);
   // Poça de luz central
   const pool = ctx.createRadialGradient(mid, mid, 60, mid, mid, 900);
@@ -62,9 +62,9 @@ function pedestalTopTexture() {
   const { c, ctx } = makeCanvas(1024, 1024);
   const mid = 512;
   const g = ctx.createRadialGradient(mid, mid, 0, mid, mid, 512);
-  g.addColorStop(0, "#1b2236");
-  g.addColorStop(0.85, "#141a2b");
-  g.addColorStop(1, "#0e1322");
+  g.addColorStop(0, "#232323");
+  g.addColorStop(0.85, "#171717");
+  g.addColorStop(1, "#0e0e0e");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 1024, 1024);
   // Acabamento escovado (anéis concêntricos finos)
@@ -127,7 +127,7 @@ function glowTexture(inner: string, outer: string) {
   return tex;
 }
 
-function labelSprite(text: string, color = "#cbd5e1", scale = 0.11) {
+function labelSprite(text: string, color = "#d4d4d4", scale = 0.11) {
   const { c, ctx } = makeCanvas(256, 96);
   ctx.font = "700 52px Inter, Arial, sans-serif";
   ctx.textAlign = "left";
@@ -340,7 +340,7 @@ export function createStudio(scene: THREE.Scene, renderer: THREE.WebGLRenderer):
     const len = cm % 50 === 0 ? 0.07 : 0.035;
     rulerPts.push(new THREE.Vector3(0, y, 0), new THREE.Vector3(len, y, 0));
     if (cm % 50 === 0 && cm > 0) {
-      const lbl = labelSprite(`${cm}`, "#94a3b8", 0.06);
+      const lbl = labelSprite(`${cm}`, "#a3a3a3", 0.06);
       lbl.position.set(-0.07, y, 0);
       ruler.add(lbl);
     }
@@ -373,7 +373,7 @@ export function createStudio(scene: THREE.Scene, renderer: THREE.WebGLRenderer):
       markerLabel.material.map?.dispose();
       markerLabel.material.dispose();
     }
-    markerLabel = labelSprite(`${Math.round(heightCm)} cm`, "#93c5fd", 0.065);
+    markerLabel = labelSprite(`${Math.round(heightCm)} cm`, "#e5e5e5", 0.065);
     markerLabel.position.set(0.2, 0.045, 0.08);
     marker.add(markerLabel);
   };

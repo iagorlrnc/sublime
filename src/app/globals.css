@@ -4,20 +4,20 @@
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-montserrat), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
-  --color-brand-50: #eef0ff;
-  --color-brand-100: #dfe2ff;
-  --color-brand-200: #c5caff;
-  --color-brand-300: #a1a6ff;
-  --color-brand-400: #7a78fb;
-  --color-brand-500: #5b55f4;
-  --color-brand-600: #3a35e8;
-  --color-brand-700: #1d1fd8;
-  --color-brand-800: #1a1aa8;
-  --color-brand-900: #1b1d84;
-  --color-brand-950: #10114d;
+  --color-brand-50: #f7f7f7;
+  --color-brand-100: #ededed;
+  --color-brand-200: #d9d9d9;
+  --color-brand-300: #bdbdbd;
+  --color-brand-400: #969696;
+  --color-brand-500: #6b6b6b;
+  --color-brand-600: #404040;
+  --color-brand-700: #111111;
+  --color-brand-800: #262626;
+  --color-brand-900: #171717;
+  --color-brand-950: #0a0a0a;
 
-  --color-ink-900: #0b0d2e;
-  --color-ink-950: #060720;
+  --color-ink-900: #0f0f0f;
+  --color-ink-950: #050505;
 
   --animate-fade-up: fade-up 0.6s ease-out both;
   --animate-marquee: marquee 30s linear infinite;

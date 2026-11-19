@@ -39,7 +39,7 @@ export function ProductForm({ product, categories, templates, siteUrl }: Props) 
   const [images, setImages] = useState<string[]>(product?.images ?? []);
   const [colors, setColors] = useState<ColorOption[]>(product?.colors ?? []);
   const [newColorName, setNewColorName] = useState("");
-  const [newColorHex, setNewColorHex] = useState("#1D1FD8");
+  const [newColorHex, setNewColorHex] = useState("#111111");
 
   const [sizes, setSizes] = useState<string[]>(product?.sizes ?? ["P", "M", "G", "GG", "XG"]);
   const [customSize, setCustomSize] = useState("");
