@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { PageHeader } from "@/components/admin/ui";
 import { ProductImage } from "@/components/ProductImage";
+import { adminHref, getAdminPrefix } from "@/lib/admin-path";
 import { createClient } from "@/lib/supabase/server";
 import type { Product, QuoteRequest, QuoteStatus } from "@/lib/types";
 import { QUOTE_STATUS, cn, formatDate } from "@/lib/utils";
@@ -18,6 +19,7 @@ import { QUOTE_STATUS, cn, formatDate } from "@/lib/utils";
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
+  const prefix = await getAdminPrefix();
   const supabase = await createClient();
 
   const [productsRes, categoriesRes, quotesRes, topProductsRes, recentQuotesRes] = await Promise.all([
@@ -58,10 +60,10 @@ export default async function DashboardPage() {
         description="Visão geral do catálogo, visualizações e pedidos de orçamento."
         actions={
           <>
-            <Link href="/tabelas-de-medidas" className="btn btn-secondary">
+            <Link href={adminHref(prefix, "/tabelas-de-medidas")} className="btn btn-secondary">
               <Ruler className="h-4 w-4" /> Tabelas de medidas
             </Link>
-            <Link href="/produtos/novo" className="btn btn-primary">
+            <Link href={adminHref(prefix, "/produtos/novo")} className="btn btn-primary">
               <Plus className="h-4 w-4" /> Novo produto
             </Link>
           </>
@@ -104,7 +106,7 @@ export default async function DashboardPage() {
             accent: "bg-emerald-50 text-emerald-700",
           },
         ].map(({ label, value, sub, icon: Icon, href, accent }) => (
-          <Link key={label} href={href} className="card group p-5 transition hover:border-brand-200 hover:shadow-md">
+          <Link key={label} href={adminHref(prefix, href)} className="card group p-5 transition hover:border-brand-200 hover:shadow-md">
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">{label}</p>
@@ -123,7 +125,7 @@ export default async function DashboardPage() {
       <section className="card p-6">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-extrabold">Funil de orçamentos</h2>
-          <Link href="/orcamentos" className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:underline">
+          <Link href={adminHref(prefix, "/orcamentos")} className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:underline">
             Gerenciar todos <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
@@ -131,7 +133,7 @@ export default async function DashboardPage() {
           {statusCounts.map((s) => (
             <Link
               key={s.status}
-              href={`/orcamentos?status=${s.status}`}
+              href={adminHref(prefix, `/orcamentos?status=${s.status}`)}
               className="rounded-xl border border-slate-200 p-3.5 transition hover:border-brand-200 hover:bg-slate-50"
             >
               <span className={cn("badge", s.className)}>{s.label}</span>
@@ -146,7 +148,7 @@ export default async function DashboardPage() {
         <section className="card overflow-hidden">
           <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
             <h2 className="text-base font-extrabold">Últimos pedidos de orçamento</h2>
-            <Link href="/orcamentos" className="text-xs font-semibold text-brand-700 hover:underline">
+            <Link href={adminHref(prefix, "/orcamentos")} className="text-xs font-semibold text-brand-700 hover:underline">
               Ver todos
             </Link>
           </div>
@@ -167,7 +169,7 @@ export default async function DashboardPage() {
                   {recentQuotes.map((q) => (
                     <tr key={q.id}>
                       <td>
-                        <Link href={`/orcamentos/${q.id}`} className="font-semibold text-slate-900 hover:text-brand-700">
+                        <Link href={adminHref(prefix, `/orcamentos/${q.id}`)} className="font-semibold text-slate-900 hover:text-brand-700">
                           {q.name}
                         </Link>
                         <p className="text-xs text-slate-500">{q.company || q.phone}</p>
@@ -194,7 +196,7 @@ export default async function DashboardPage() {
             <h2 className="flex items-center gap-2 text-base font-extrabold">
               <TrendingUp className="h-4 w-4 text-brand-700" /> Produtos mais vistos
             </h2>
-            <Link href="/produtos" className="text-xs font-semibold text-brand-700 hover:underline">
+            <Link href={adminHref(prefix, "/produtos")} className="text-xs font-semibold text-brand-700 hover:underline">
               Ver catálogo
             </Link>
           </div>
@@ -206,7 +208,7 @@ export default async function DashboardPage() {
                 const pct = Math.round(((p.views ?? 0) / maxViews) * 100);
                 return (
                   <li key={p.id}>
-                    <Link href={`/produtos/${p.id}`} className="flex items-center gap-3 rounded-xl p-3 transition hover:bg-slate-50">
+                    <Link href={adminHref(prefix, `/produtos/${p.id}`)} className="flex items-center gap-3 rounded-xl p-3 transition hover:bg-slate-50">
                       <ProductImage
                         src={p.images?.[0]}
                         alt={p.name}

@@ -4,6 +4,7 @@ import { QuoteStatusSelect } from "@/components/admin/QuoteComponents";
 import { QuoteRowActions } from "@/components/admin/RowControls";
 import { EmptyState, PageHeader } from "@/components/admin/ui";
 import { WhatsAppIcon } from "@/components/icons";
+import { adminHref, getAdminPrefix } from "@/lib/admin-path";
 import { createClient } from "@/lib/supabase/server";
 import type { QuoteRequest, QuoteStatus } from "@/lib/types";
 import { QUOTE_STATUS, cn, formatDate, formatPhone, whatsappLink } from "@/lib/utils";
@@ -15,6 +16,7 @@ const STATUS_KEYS = Object.keys(QUOTE_STATUS) as QuoteStatus[];
 
 export default async function QuotesPage({ searchParams }: { searchParams: SearchParams }) {
   const { status, busca } = await searchParams;
+  const prefix = await getAdminPrefix();
   const supabase = await createClient();
 
   let query = supabase.from("quote_requests").select("*").order("created_at", { ascending: false });
@@ -42,7 +44,7 @@ export default async function QuotesPage({ searchParams }: { searchParams: Searc
         title="Pedidos de orçamento"
         description="Acompanhe leads recebidos pelo site, atualize o status e responda direto no WhatsApp."
         actions={
-          <a href="/api/orcamentos/export" className="btn btn-secondary">
+          <a href={adminHref(prefix, "/api/orcamentos/export")} className="btn btn-secondary">
             <Download className="h-4 w-4" /> Exportar CSV
           </a>
         }
@@ -52,7 +54,7 @@ export default async function QuotesPage({ searchParams }: { searchParams: Searc
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="scrollbar-none flex gap-2 overflow-x-auto pb-1">
           <Link
-            href="/orcamentos"
+            href={adminHref(prefix, "/orcamentos")}
             className={cn(
               "shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold ring-1 transition",
               !status ? "bg-brand-700 text-white ring-brand-700" : "bg-white text-slate-600 ring-slate-200 hover:ring-brand-300",
@@ -63,7 +65,7 @@ export default async function QuotesPage({ searchParams }: { searchParams: Searc
           {STATUS_KEYS.map((s) => (
             <Link
               key={s}
-              href={`/orcamentos?status=${s}`}
+              href={adminHref(prefix, `/orcamentos?status=${s}`)}
               className={cn(
                 "shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold ring-1 transition",
                 status === s ? "bg-brand-700 text-white ring-brand-700" : "bg-white text-slate-600 ring-slate-200 hover:ring-brand-300",
@@ -112,7 +114,7 @@ export default async function QuotesPage({ searchParams }: { searchParams: Searc
                   return (
                     <tr key={q.id}>
                       <td>
-                        <Link href={`/orcamentos/${q.id}`} className="font-bold text-slate-900 hover:text-brand-700">
+                        <Link href={adminHref(prefix, `/orcamentos/${q.id}`)} className="font-bold text-slate-900 hover:text-brand-700">
                           {q.name}
                         </Link>
                         {q.company && <p className="text-xs text-slate-500">{q.company}</p>}

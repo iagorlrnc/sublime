@@ -1,12 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { ArrowLeft, CheckCircle2, Loader2, Mail } from "lucide-react";
 import { LogoMark } from "@/components/Logo";
 import { createClient } from "@/lib/supabase/client";
 
 export default function RecuperarSenhaPage() {
+  const pathname = usePathname();
+  const basePath = pathname === "/admin" || pathname.startsWith("/admin/") ? "/admin" : "";
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
@@ -17,7 +20,7 @@ export default function RecuperarSenhaPage() {
     setLoading(true);
     setError(null);
     const { error } = await createClient().auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: `${window.location.origin}/auth/confirm?next=/perfil`,
+      redirectTo: `${window.location.origin}${basePath}/auth/confirm?next=${basePath}/perfil`,
     });
     setLoading(false);
     if (error) setError(error.message);
@@ -57,7 +60,7 @@ export default function RecuperarSenhaPage() {
             </form>
           )}
         </div>
-        <Link href="/login" className="mt-6 flex items-center justify-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-brand-700">
+        <Link href={`${basePath}/login`} className="mt-6 flex items-center justify-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-brand-700">
           <ArrowLeft className="h-4 w-4" /> Voltar para o login
         </Link>
       </div>

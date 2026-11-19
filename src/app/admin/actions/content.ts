@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { adminHref, getAdminPrefix } from "@/lib/admin-path";
 import { assertStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
@@ -38,7 +39,7 @@ export async function saveBanner(_prev: ActionResult | null, formData: FormData)
 
   revalidatePath("/");
   revalidatePath("/admin/banners");
-  if (!id) redirect("/banners");
+  if (!id) redirect(adminHref(await getAdminPrefix(), "/banners"));
   return { ok: true, message: "Banner salvo com sucesso!" };
 }
 

@@ -67,6 +67,7 @@ const GROUPS = [
 
 export function AdminShell({ user, newQuotes, siteUrl, children }: Props) {
   const rawPath = usePathname();
+  const basePath = rawPath === "/admin" || rawPath.startsWith("/admin/") ? "/admin" : "";
   const pathname = rawPath.replace(/^\/admin(?=\/|$)/, "") || "/";
   const [open, setOpen] = useState(false);
 
@@ -98,7 +99,7 @@ export function AdminShell({ user, newQuotes, siteUrl, children }: Props) {
                   return (
                     <li key={item.href}>
                       <Link
-                        href={item.href}
+                        href={item.href === "/" ? basePath || "/" : `${basePath}${item.href}`}
                         className={cn(
                           "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition",
                           active ? "bg-brand-700 text-white shadow-lg shadow-brand-700/30" : "text-slate-300 hover:bg-white/5 hover:text-white",

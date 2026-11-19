@@ -2,12 +2,14 @@ import Link from "next/link";
 import { Images, Plus } from "lucide-react";
 import { BannerActiveToggle, BannerRowActions } from "@/components/admin/RowControls";
 import { EmptyState, PageHeader } from "@/components/admin/ui";
+import { adminHref, getAdminPrefix } from "@/lib/admin-path";
 import { createClient } from "@/lib/supabase/server";
 import type { Banner } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
 export default async function BannersPage() {
+  const prefix = await getAdminPrefix();
   const supabase = await createClient();
   const { data } = await supabase.from("banners").select("*").order("sort_order").order("created_at", { ascending: false });
   const list = (data ?? []) as Banner[];
@@ -18,7 +20,7 @@ export default async function BannersPage() {
         title="Banners da página inicial"
         description="Quando há ao menos 1 banner ativo, ele é exibido em carrossel no topo do site. Sem banners ativos, o hero padrão é exibido."
         actions={
-          <Link href="/banners/novo" className="btn btn-primary">
+          <Link href={adminHref(prefix, "/banners/novo")} className="btn btn-primary">
             <Plus className="h-4 w-4" /> Novo banner
           </Link>
         }
@@ -31,7 +33,7 @@ export default async function BannersPage() {
             title="Nenhum banner cadastrado"
             description="Adicione banners promocionais ou sazonais para o carrossel da página inicial."
             action={
-              <Link href="/banners/novo" className="btn btn-primary">
+              <Link href={adminHref(prefix, "/banners/novo")} className="btn btn-primary">
                 <Plus className="h-4 w-4" /> Criar banner
               </Link>
             }
@@ -58,7 +60,7 @@ export default async function BannersPage() {
                           <img src={b.image_url || "/images/hero.png"} alt={b.title} className="h-full w-full object-cover" />
                         </div>
                         <div>
-                          <Link href={`/banners/${b.id}`} className="font-bold text-slate-900 hover:text-brand-700">
+                          <Link href={adminHref(prefix, `/banners/${b.id}`)} className="font-bold text-slate-900 hover:text-brand-700">
                             {b.title}
                           </Link>
                           {b.subtitle && <p className="line-clamp-1 max-w-md text-xs text-slate-500">{b.subtitle}</p>}

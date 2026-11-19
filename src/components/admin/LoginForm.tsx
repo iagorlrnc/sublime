@@ -1,14 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Eye, EyeOff, Loader2, Lock, LogIn, Mail } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 export function LoginForm({ disabled }: { disabled?: boolean }) {
   const router = useRouter();
+  const pathname = usePathname();
   const params = useSearchParams();
+  const basePath = pathname === "/admin" || pathname.startsWith("/admin/") ? "/admin" : "";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
@@ -33,7 +35,7 @@ export function LoginForm({ disabled }: { disabled?: boolean }) {
       return;
     }
     const next = params.get("next");
-    router.replace(next && next.startsWith("/") && !next.startsWith("//") ? next : "/");
+    router.replace(next && next.startsWith("/") && !next.startsWith("//") ? next : basePath || "/");
     router.refresh();
   };
 
@@ -59,7 +61,7 @@ export function LoginForm({ disabled }: { disabled?: boolean }) {
       <div>
         <div className="mb-1.5 flex items-center justify-between">
           <label htmlFor="password" className="text-sm font-medium text-slate-700">Senha</label>
-          <Link href="/recuperar-senha" className="text-xs font-semibold text-brand-700 hover:underline">Esqueci minha senha</Link>
+          <Link href={`${basePath}/recuperar-senha`} className="text-xs font-semibold text-brand-700 hover:underline">Esqueci minha senha</Link>
         </div>
         <div className="relative">
           <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />

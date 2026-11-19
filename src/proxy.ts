@@ -16,12 +16,19 @@ function isAdminHost(host: string) {
   return hostname.startsWith("admin.");
 }
 
+function isVercelHost(host: string) {
+  const hostname = host.split(":")[0].toLowerCase();
+  return hostname.endsWith(".vercel.app");
+}
+
 export async function proxy(request: NextRequest) {
   const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? "";
   const { pathname, search } = request.nextUrl;
+  const subdomainAdmin = isAdminHost(host);
+  const pathAdmin = !subdomainAdmin && isVercelHost(host) && (pathname === "/admin" || pathname.startsWith("/admin/"));
 
   // -------------------------------------------------------------- SITE PÚBLICO
-  if (!isAdminHost(host)) {
+  if (!subdomainAdmin && !pathAdmin) {
     if (pathname === "/admin" || pathname.startsWith("/admin/")) {
       return NextResponse.rewrite(new URL("/pagina-nao-encontrada", request.url));
     }
@@ -29,27 +36,31 @@ export async function proxy(request: NextRequest) {
   }
 
   // Evita prefixo duplicado /admin no subdomínio admin.*
-  if (pathname === "/admin" || pathname.startsWith("/admin/")) {
+  if (subdomainAdmin && (pathname === "/admin" || pathname.startsWith("/admin/"))) {
     const clean = request.nextUrl.clone();
     clean.pathname = pathname.replace(/^\/admin/, "") || "/";
     return NextResponse.redirect(clean);
   }
 
   // -------------------------------------------------------------- PAINEL ADMIN
-  const internalPath = `/admin${pathname === "/" ? "" : pathname}`;
-  const rewriteUrl = new URL(`${internalPath}${search}`, request.url);
+  const adminPrefix = pathAdmin ? "/admin" : "";
+  const adminSubpath = pathAdmin ? pathname.replace(/^\/admin/, "") || "/" : pathname;
+  const rewriteUrl = subdomainAdmin ? new URL(`/admin${pathname === "/" ? "" : pathname}${search}`, request.url) : null;
 
-  let response = NextResponse.rewrite(rewriteUrl, { request });
+  const createBaseResponse = () =>
+    rewriteUrl ? NextResponse.rewrite(rewriteUrl, { request }) : NextResponse.next({ request });
+
+  let response = createBaseResponse();
 
   const url = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").replace(/\/+$/, "");
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  const isPublicPath = PUBLIC_ADMIN_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  const isPublicPath = PUBLIC_ADMIN_PATHS.some((p) => adminSubpath === p || adminSubpath.startsWith(`${p}/`));
 
   if (!url || !key || url.includes("SEU-PROJETO")) {
     // Supabase não configurado: deixa a página de login exibir o aviso.
     if (!isPublicPath) {
       const loginUrl = request.nextUrl.clone();
-      loginUrl.pathname = "/login";
+      loginUrl.pathname = `${adminPrefix}/login`;
       loginUrl.search = "";
       return NextResponse.redirect(loginUrl);
     }
@@ -63,7 +74,7 @@ export async function proxy(request: NextRequest) {
       },
       setAll(cookiesToSet) {
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-        response = NextResponse.rewrite(rewriteUrl, { request });
+        response = createBaseResponse();
         cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
       },
     },
@@ -75,15 +86,15 @@ export async function proxy(request: NextRequest) {
 
   if (!user && !isPublicPath) {
     const loginUrl = request.nextUrl.clone();
-    loginUrl.pathname = "/login";
+    loginUrl.pathname = `${adminPrefix}/login`;
     loginUrl.search = "";
-    if (pathname !== "/") loginUrl.searchParams.set("next", pathname);
+    if (adminSubpath !== "/") loginUrl.searchParams.set("next", pathname);
     return NextResponse.redirect(loginUrl);
   }
 
-  if (user && pathname === "/login") {
+  if (user && adminSubpath === "/login") {
     const homeUrl = request.nextUrl.clone();
-    homeUrl.pathname = "/";
+    homeUrl.pathname = adminPrefix || "/";
     homeUrl.search = "";
     return NextResponse.redirect(homeUrl);
   }

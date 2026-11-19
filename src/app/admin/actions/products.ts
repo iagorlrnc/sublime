@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { adminHref, getAdminPrefix } from "@/lib/admin-path";
 import { assertStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionResult, ColorOption, SizeChart } from "@/lib/types";
@@ -101,7 +102,7 @@ export async function saveProduct(_prev: ActionResult | null, formData: FormData
   }
 
   revalidateCatalog(slug);
-  if (!id) redirect("/produtos");
+  if (!id) redirect(adminHref(await getAdminPrefix(), "/produtos"));
   return { ok: true, message: "Produto atualizado com sucesso!" };
 }
 

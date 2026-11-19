@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { adminHref, getAdminPrefix } from "@/lib/admin-path";
 import { assertStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
@@ -50,7 +51,7 @@ export async function saveCategory(_prev: ActionResult | null, formData: FormDat
   }
 
   revalidateCategories();
-  if (!id) redirect("/categorias");
+  if (!id) redirect(adminHref(await getAdminPrefix(), "/categorias"));
   return { ok: true, message: "Categoria salva com sucesso!" };
 }
 
