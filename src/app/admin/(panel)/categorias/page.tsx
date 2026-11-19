@@ -3,12 +3,14 @@ import { FolderTree, Plus } from "lucide-react";
 import { CategoryActiveToggle, CategoryRowActions } from "@/components/admin/RowControls";
 import { EmptyState, PageHeader } from "@/components/admin/ui";
 import { ProductImage } from "@/components/ProductImage";
+import { adminHref, getAdminPrefix } from "@/lib/admin-path";
 import { createClient } from "@/lib/supabase/server";
 import type { Category } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminCategoriesPage() {
+  const prefix = await getAdminPrefix();
   const supabase = await createClient();
   const [{ data: categories }, { data: products }] = await Promise.all([
     supabase.from("categories").select("*").order("sort_order").order("name"),
@@ -28,7 +30,7 @@ export default async function AdminCategoriesPage() {
         title="Categorias"
         description="Organize as linhas de produtos exibidas na página inicial e nos filtros do catálogo."
         actions={
-          <Link href="/categorias/nova" className="btn btn-primary">
+          <Link href={adminHref(prefix, "/categorias/nova")} className="btn btn-primary">
             <Plus className="h-4 w-4" /> Nova categoria
           </Link>
         }
@@ -41,7 +43,7 @@ export default async function AdminCategoriesPage() {
             title="Nenhuma categoria cadastrada"
             description="Crie categorias como Camisetas Personalizadas, Uniformes Esportivos e Pesca."
             action={
-              <Link href="/categorias/nova" className="btn btn-primary">
+              <Link href={adminHref(prefix, "/categorias/nova")} className="btn btn-primary">
                 <Plus className="h-4 w-4" /> Criar categoria
               </Link>
             }
@@ -65,7 +67,7 @@ export default async function AdminCategoriesPage() {
                       <div className="flex items-center gap-3">
                         <ProductImage src={c.image_url} alt={c.name} className="h-12 w-12 shrink-0 rounded-xl" sizes="48px" />
                         <div>
-                          <Link href={`/categorias/${c.id}`} className="font-bold text-slate-900 hover:text-brand-700">
+                          <Link href={adminHref(prefix, `/categorias/${c.id}`)} className="font-bold text-slate-900 hover:text-brand-700">
                             {c.name}
                           </Link>
                           <p className="font-mono text-xs text-slate-400">/{c.slug}</p>

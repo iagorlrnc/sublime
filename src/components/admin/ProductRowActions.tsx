@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Copy, ExternalLink, Loader2, Pencil } from "lucide-react";
 import { deleteProduct, duplicateProduct, toggleProductField } from "@/app/admin/actions/products";
 import { ConfirmButton, ToggleSwitch } from "@/components/admin/ui";
+import { useAdminPrefix } from "@/lib/admin-prefix";
 
 interface Props {
   id: string;
@@ -24,6 +25,7 @@ export function ProductFeaturedToggle({ id, featured }: { id: string; featured: 
 }
 
 export function ProductRowActions({ id, slug, name, siteUrl }: Pick<Props, "id" | "slug" | "name" | "siteUrl">) {
+  const prefix = useAdminPrefix();
   const [duplicating, setDuplicating] = useState(false);
 
   return (
@@ -38,7 +40,7 @@ export function ProductRowActions({ id, slug, name, siteUrl }: Pick<Props, "id" 
         <ExternalLink className="h-4 w-4" />
       </a>
       <Link
-        href={`/produtos/${id}`}
+        href={`${prefix}/produtos/${id}`}
         title="Editar"
         className="rounded-lg p-2 text-slate-400 hover:bg-brand-50 hover:text-brand-700"
       >

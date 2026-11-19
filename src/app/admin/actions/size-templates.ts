@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { adminHref, getAdminPrefix } from "@/lib/admin-path";
 import { assertStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionResult, SizeChart } from "@/lib/types";
@@ -53,7 +54,7 @@ export async function saveSizeTemplate(_prev: ActionResult | null, formData: For
 
   revalidatePath("/admin/tabelas-de-medidas");
   revalidatePath("/admin/produtos");
-  if (!id) redirect("/tabelas-de-medidas");
+  if (!id) redirect(adminHref(await getAdminPrefix(), "/tabelas-de-medidas"));
   return { ok: true, message: "Modelo de medidas salvo!" };
 }
 

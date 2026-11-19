@@ -7,6 +7,7 @@ import { saveProduct } from "@/app/admin/actions/products";
 import { ImageUpload } from "@/components/admin/ImageUpload";
 import { SizeChartEditor } from "@/components/admin/SizeChartEditor";
 import { Checkbox, FormMessage, SubmitButton } from "@/components/admin/ui";
+import { useAdminPrefix } from "@/lib/admin-prefix";
 import type { ActionResult, Category, ColorOption, Product, SizeChart, SizeChartTemplate } from "@/lib/types";
 import { CUSTOMIZATION_OPTIONS, DEFAULT_SIZES, cn, slugify } from "@/lib/utils";
 
@@ -30,6 +31,7 @@ interface Props {
 }
 
 export function ProductForm({ product, categories, templates, siteUrl }: Props) {
+  const prefix = useAdminPrefix();
   const [state, action] = useActionState<ActionResult | null, FormData>(saveProduct, null);
 
   const [name, setName] = useState(product?.name ?? "");
@@ -79,7 +81,7 @@ export function ProductForm({ product, categories, templates, siteUrl }: Props) 
       <input type="hidden" name="size_chart_json" value={JSON.stringify(sizeChart)} />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link href="/produtos" className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-brand-700">
+        <Link href={`${prefix}/produtos`} className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-brand-700">
           <ArrowLeft className="h-4 w-4" /> Voltar aos produtos
         </Link>
         <div className="flex items-center gap-2">
@@ -430,7 +432,7 @@ export function ProductForm({ product, categories, templates, siteUrl }: Props) 
       </div>
 
       <div className="flex justify-end gap-3 border-t border-slate-200 pt-6">
-        <Link href="/produtos" className="btn btn-secondary">Cancelar</Link>
+        <Link href={`${prefix}/produtos`} className="btn btn-secondary">Cancelar</Link>
         <SubmitButton>{product ? "Salvar alterações" : "Criar produto"}</SubmitButton>
       </div>
     </form>

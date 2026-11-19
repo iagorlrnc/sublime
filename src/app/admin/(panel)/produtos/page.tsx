@@ -3,6 +3,7 @@ import { Package, Plus, Search } from "lucide-react";
 import { ProductActiveToggle, ProductFeaturedToggle, ProductRowActions } from "@/components/admin/ProductRowActions";
 import { EmptyState, PageHeader } from "@/components/admin/ui";
 import { ProductImage } from "@/components/ProductImage";
+import { adminHref, getAdminPrefix } from "@/lib/admin-path";
 import { createClient } from "@/lib/supabase/server";
 import type { Category, Product } from "@/lib/types";
 import { formatPrice } from "@/lib/utils";
@@ -13,6 +14,7 @@ type SearchParams = Promise<{ busca?: string; categoria?: string; status?: strin
 
 export default async function AdminProductsPage({ searchParams }: { searchParams: SearchParams }) {
   const { busca, categoria, status } = await searchParams;
+  const prefix = await getAdminPrefix();
   const supabase = await createClient();
 
   let query = supabase
@@ -45,7 +47,7 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
         title="Produtos"
         description={`${products.length} ${products.length === 1 ? "produto listado" : "produtos listados"}`}
         actions={
-          <Link href="/produtos/novo" className="btn btn-primary">
+          <Link href={adminHref(prefix, "/produtos/novo")} className="btn btn-primary">
             <Plus className="h-4 w-4" /> Novo produto
           </Link>
         }
@@ -72,7 +74,7 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
         <div className="flex gap-2">
           <button type="submit" className="btn btn-primary btn-sm px-4 py-2.5">Filtrar</button>
           {(busca || categoria || status) && (
-            <Link href="/produtos" className="btn btn-ghost btn-sm px-3 py-2.5">Limpar</Link>
+            <Link href={adminHref(prefix, "/produtos")} className="btn btn-ghost btn-sm px-3 py-2.5">Limpar</Link>
           )}
         </div>
       </form>
@@ -85,7 +87,7 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
             title="Nenhum produto encontrado"
             description="Cadastre o primeiro produto ou ajuste os filtros acima."
             action={
-              <Link href="/produtos/novo" className="btn btn-primary">
+              <Link href={adminHref(prefix, "/produtos/novo")} className="btn btn-primary">
                 <Plus className="h-4 w-4" /> Cadastrar produto
               </Link>
             }
@@ -118,7 +120,7 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
                           sizes="48px"
                         />
                         <div>
-                          <Link href={`/produtos/${p.id}`} className="font-bold text-slate-900 hover:text-brand-700">
+                          <Link href={adminHref(prefix, `/produtos/${p.id}`)} className="font-bold text-slate-900 hover:text-brand-700">
                             {p.name}
                           </Link>
                           <p className="font-mono text-xs text-slate-400">/{p.slug}</p>

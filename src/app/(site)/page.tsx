@@ -21,6 +21,8 @@ import { InstagramIcon, WhatsAppIcon } from "@/components/icons";
 import { HeroCarousel } from "@/components/site/HeroCarousel";
 import { getBanners, getCategories, getFaqs, getFeaturedProducts, getSettings, getTestimonials } from "@/lib/data";
 import { whatsappLink } from "@/lib/utils";
+import camisetaImg from "../../../public/images/camiseta-personalizada.png";
+import poloImg from "../../../public/images/polo-empresarial.png";
 
 export const revalidate = 60;
 
@@ -182,10 +184,10 @@ export default async function HomePage() {
             <div className="absolute -inset-4 -z-10 rotate-3 rounded-[2.5rem] bg-gradient-to-br from-brand-700 to-sky-500 opacity-20 blur-2xl" />
             <div className="grid grid-cols-2 gap-4">
               <div className="relative aspect-[3/4] overflow-hidden rounded-3xl shadow-2xl">
-                <Image src="/images/camiseta-personalizada.jpg" alt="Camiseta personalizada" fill sizes="(max-width: 1024px) 50vw, 25vw" className="object-cover" />
+                <Image src={camisetaImg} alt="Camiseta personalizada" fill sizes="(max-width: 1024px) 50vw, 25vw" className="object-cover" />
               </div>
               <div className="relative mt-12 aspect-[3/4] overflow-hidden rounded-3xl shadow-2xl">
-                <Image src="/images/polo-empresarial.jpg" alt="Polo empresarial bordada" fill sizes="(max-width: 1024px) 50vw, 25vw" className="object-cover" />
+                <Image src={poloImg} alt="Polo empresarial bordada" fill sizes="(max-width: 1024px) 50vw, 25vw" className="object-cover" />
               </div>
             </div>
           </div>

@@ -4,6 +4,7 @@ import { ArrowLeft, Building2, Calendar, Mail, Package, Phone, Ruler } from "luc
 import { QuoteEditForm } from "@/components/admin/QuoteComponents";
 import { PageHeader } from "@/components/admin/ui";
 import { WhatsAppIcon } from "@/components/icons";
+import { adminHref, getAdminPrefix } from "@/lib/admin-path";
 import { createClient } from "@/lib/supabase/server";
 import type { QuoteRequest } from "@/lib/types";
 import { formatDate, formatPhone, whatsappLink } from "@/lib/utils";
@@ -14,6 +15,7 @@ type Params = Promise<{ id: string }>;
 
 export default async function QuoteDetailPage({ params }: { params: Params }) {
   const { id } = await params;
+  const prefix = await getAdminPrefix();
   const supabase = await createClient();
   const { data } = await supabase.from("quote_requests").select("*").eq("id", id).maybeSingle();
   if (!data) notFound();
@@ -27,7 +29,7 @@ export default async function QuoteDetailPage({ params }: { params: Params }) {
 
   return (
     <div className="space-y-6">
-      <Link href="/orcamentos" className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-brand-700">
+      <Link href={adminHref(prefix, "/orcamentos")} className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-brand-700">
         <ArrowLeft className="h-4 w-4" /> Voltar aos orçamentos
       </Link>
 

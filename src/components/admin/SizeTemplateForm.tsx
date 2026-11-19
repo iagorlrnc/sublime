@@ -6,6 +6,7 @@ import { ArrowLeft } from "lucide-react";
 import { saveSizeTemplate } from "@/app/admin/actions/size-templates";
 import { SizeChartEditor } from "@/components/admin/SizeChartEditor";
 import { FormMessage, SubmitButton } from "@/components/admin/ui";
+import { useAdminPrefix } from "@/lib/admin-prefix";
 import type { ActionResult, SizeChart, SizeChartTemplate } from "@/lib/types";
 
 const DEFAULT_CHART: SizeChart = {
@@ -20,6 +21,7 @@ const DEFAULT_CHART: SizeChart = {
 };
 
 export function SizeTemplateForm({ template }: { template?: SizeChartTemplate | null }) {
+  const prefix = useAdminPrefix();
   const [state, action] = useActionState<ActionResult | null, FormData>(saveSizeTemplate, null);
   const [chart, setChart] = useState<SizeChart>(template?.chart ?? DEFAULT_CHART);
 
@@ -28,7 +30,7 @@ export function SizeTemplateForm({ template }: { template?: SizeChartTemplate | 
       {template?.id && <input type="hidden" name="id" value={template.id} />}
       <input type="hidden" name="chart_json" value={JSON.stringify(chart)} />
 
-      <Link href="/tabelas-de-medidas" className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-brand-700">
+      <Link href={`${prefix}/tabelas-de-medidas`} className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-brand-700">
         <ArrowLeft className="h-4 w-4" /> Voltar às tabelas de medidas
       </Link>
 
@@ -66,7 +68,7 @@ export function SizeTemplateForm({ template }: { template?: SizeChartTemplate | 
       </div>
 
       <div className="flex justify-end gap-3">
-        <Link href="/tabelas-de-medidas" className="btn btn-secondary">Cancelar</Link>
+        <Link href={`${prefix}/tabelas-de-medidas`} className="btn btn-secondary">Cancelar</Link>
         <SubmitButton>{template ? "Salvar alterações" : "Criar modelo"}</SubmitButton>
       </div>
     </form>

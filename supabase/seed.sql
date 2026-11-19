@@ -30,10 +30,10 @@ where id = 1;
 -- CATEGORIAS
 -- ---------------------------------------------------------------------
 insert into public.categories (name, slug, description, image_url, sort_order, active) values
-  ('Camisetas Personalizadas', 'camisetas-personalizadas', 'Camisetas com a sua arte para eventos, empresas, igrejas, formaturas e muito mais.', '/images/camiseta-personalizada.jpg', 1, true),
+  ('Camisetas Personalizadas', 'camisetas-personalizadas', 'Camisetas com a sua arte para eventos, empresas, igrejas, formaturas e muito mais.', '/images/camiseta-personalizada.png', 1, true),
   ('Uniformes Esportivos',     'uniformes-esportivos',     'Jogos completos para futebol, futsal, vôlei, corrida e ciclismo com sublimação total.', null, 2, true),
   ('Camisetas para Pesca',     'camisetas-para-pesca',     'Proteção UV50+, tecido leve e estampas exclusivas para o seu torneio ou equipe.', null, 3, true),
-  ('Uniformes Profissionais',  'uniformes-profissionais',  'Polos, camisas, jalecos e fardamentos que valorizam a imagem da sua empresa.', '/images/polo-empresarial.jpg', 4, true)
+  ('Uniformes Profissionais',  'uniformes-profissionais',  'Polos, camisas, jalecos e fardamentos que valorizam a imagem da sua empresa.', '/images/polo-empresarial.png', 4, true)
 on conflict (slug) do nothing;
 
 -- ---------------------------------------------------------------------
@@ -89,7 +89,7 @@ values
     '[{"name":"Azul Royal","hex":"#1D1FD8"},{"name":"Branco","hex":"#FFFFFF"},{"name":"Preto","hex":"#111111"},{"name":"Cinza Mescla","hex":"#9CA3AF"}]'::jsonb,
     array['PP','P','M','G','GG','XG','XGG'],
     '{"columns":["Largura (cm)","Altura (cm)","Manga (cm)"],"rows":[{"size":"PP","values":["48","66","19"]},{"size":"P","values":["50","70","20"]},{"size":"M","values":["53","72","21"]},{"size":"G","values":["56","74","22"]},{"size":"GG","values":["59","76","23"]},{"size":"XG","values":["62","78","24"]},{"size":"XGG","values":["65","80","25"]}]}'::jsonb,
-    array['/images/camiseta-personalizada.jpg'],
+    array['/images/camiseta-personalizada.png'],
     array['algodao','personalizada','eventos'],
     true, true, 1
   ),
@@ -164,7 +164,7 @@ values
     '[{"name":"Azul Royal","hex":"#1D1FD8"},{"name":"Azul Marinho","hex":"#1E293B"},{"name":"Branco","hex":"#FFFFFF"},{"name":"Preto","hex":"#111111"}]'::jsonb,
     array['P','M','G','GG','XG'],
     '{"columns":["Largura (cm)","Altura (cm)","Ombro (cm)"],"rows":[{"size":"P","values":["50","69","42"]},{"size":"M","values":["53","71","44"]},{"size":"G","values":["56","73","46"]},{"size":"GG","values":["59","75","48"]},{"size":"XG","values":["62","77","50"]}]}'::jsonb,
-    array['/images/polo-empresarial.jpg'],
+    array['/images/polo-empresarial.png'],
     array['polo','empresarial','bordado'],
     true, true, 6
   ),

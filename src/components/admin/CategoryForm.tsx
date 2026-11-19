@@ -6,10 +6,12 @@ import { ArrowLeft } from "lucide-react";
 import { saveCategory } from "@/app/admin/actions/categories";
 import { ImageUpload } from "@/components/admin/ImageUpload";
 import { Checkbox, FormMessage, SubmitButton } from "@/components/admin/ui";
+import { useAdminPrefix } from "@/lib/admin-prefix";
 import type { ActionResult, Category } from "@/lib/types";
 import { slugify } from "@/lib/utils";
 
 export function CategoryForm({ category }: { category?: Category | null }) {
+  const prefix = useAdminPrefix();
   const [state, action] = useActionState<ActionResult | null, FormData>(saveCategory, null);
   const [name, setName] = useState(category?.name ?? "");
   const [slug, setSlug] = useState(category?.slug ?? "");
@@ -21,7 +23,7 @@ export function CategoryForm({ category }: { category?: Category | null }) {
       {category?.id && <input type="hidden" name="id" value={category.id} />}
       <input type="hidden" name="image_url" value={imageUrl} />
 
-      <Link href="/categorias" className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-brand-700">
+      <Link href={`${prefix}/categorias`} className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-brand-700">
         <ArrowLeft className="h-4 w-4" /> Voltar às categorias
       </Link>
 
@@ -77,7 +79,7 @@ export function CategoryForm({ category }: { category?: Category | null }) {
       </div>
 
       <div className="flex justify-end gap-3">
-        <Link href="/categorias" className="btn btn-secondary">Cancelar</Link>
+        <Link href={`${prefix}/categorias`} className="btn btn-secondary">Cancelar</Link>
         <SubmitButton>{category ? "Salvar alterações" : "Criar categoria"}</SubmitButton>
       </div>
     </form>

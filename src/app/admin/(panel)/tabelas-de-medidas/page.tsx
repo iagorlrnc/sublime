@@ -2,12 +2,14 @@ import Link from "next/link";
 import { Plus, Ruler } from "lucide-react";
 import { SizeTemplateRowActions } from "@/components/admin/RowControls";
 import { EmptyState, PageHeader } from "@/components/admin/ui";
+import { adminHref, getAdminPrefix } from "@/lib/admin-path";
 import { createClient } from "@/lib/supabase/server";
 import type { SizeChartTemplate } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
 export default async function SizeTemplatesPage() {
+  const prefix = await getAdminPrefix();
   const supabase = await createClient();
   const { data } = await supabase.from("size_chart_templates").select("*").order("name");
   const list = (data ?? []) as SizeChartTemplate[];
@@ -18,7 +20,7 @@ export default async function SizeTemplatesPage() {
         title="Tabelas de medidas"
         description="Crie modelos reutilizáveis (Camiseta, Polo, Pesca, Esportivo, Infantil) para aplicar em segundos ao cadastrar produtos."
         actions={
-          <Link href="/tabelas-de-medidas/nova" className="btn btn-primary">
+          <Link href={adminHref(prefix, "/tabelas-de-medidas/nova")} className="btn btn-primary">
             <Plus className="h-4 w-4" /> Novo modelo
           </Link>
         }
@@ -31,7 +33,7 @@ export default async function SizeTemplatesPage() {
             title="Nenhum modelo de medidas salvo"
             description="Salve suas grades padrão para agilizar o cadastro de novos produtos."
             action={
-              <Link href="/tabelas-de-medidas/nova" className="btn btn-primary">
+              <Link href={adminHref(prefix, "/tabelas-de-medidas/nova")} className="btn btn-primary">
                 <Plus className="h-4 w-4" /> Criar modelo
               </Link>
             }
@@ -43,7 +45,7 @@ export default async function SizeTemplatesPage() {
             <div key={t.id} className="card flex flex-col overflow-hidden">
               <div className="flex items-start justify-between gap-3 border-b border-slate-100 p-5">
                 <div>
-                  <Link href={`/tabelas-de-medidas/${t.id}`} className="text-base font-extrabold text-slate-900 hover:text-brand-700">
+                  <Link href={adminHref(prefix, `/tabelas-de-medidas/${t.id}`)} className="text-base font-extrabold text-slate-900 hover:text-brand-700">
                     {t.name}
                   </Link>
                   {t.description && <p className="mt-0.5 text-xs text-slate-500">{t.description}</p>}
