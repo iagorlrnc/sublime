@@ -43,7 +43,7 @@ export function UsersManager({ profiles, currentUserId, hasServiceKey }: Props) 
             </div>
             <div>
               <label className="label" htmlFor="u-email">E-mail *</label>
-              <input id="u-email" name="email" type="email" required className="input" placeholder="equipe@63uniformes.com.br" />
+              <input id="u-email" name="email" type="email" required className="input" placeholder="equipe@uniformes.com.br" />
             </div>
             <div>
               <label className="label" htmlFor="u-pass">Senha inicial *</label>
