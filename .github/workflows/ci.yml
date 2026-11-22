@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 63uniformes]
+  pull_request:
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Checagem de tipos
+        run: npm run typecheck
+      - name: Testes
+        run: npm test
+      - name: Build de produção
+        run: npm run build
+        env:
+          # Sem Supabase o build usa os dados de demonstração
+          NEXT_PUBLIC_SITE_URL: https://exemplo.com.br
+          NEXT_PUBLIC_ROOT_DOMAIN: exemplo.com.br

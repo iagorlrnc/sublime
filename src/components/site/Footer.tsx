@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Clock, Mail, MapPin, Phone } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { InstagramIcon, WhatsAppIcon } from "@/components/icons";
+import { CookiePreferencesButton } from "@/components/site/Analytics";
 import type { Category, Settings } from "@/lib/types";
 import { whatsappLink } from "@/lib/utils";
 
@@ -60,6 +61,8 @@ export function Footer({ settings, categories }: { settings: Settings; categorie
             <li><Link href="/sobre" className="transition hover:text-white">Sobre a 63 Uniformes</Link></li>
             <li><Link href="/contato" className="transition hover:text-white">Solicitar orçamento</Link></li>
             <li><Link href="/perguntas-frequentes" className="transition hover:text-white">Perguntas frequentes</Link></li>
+            <li><Link href="/privacidade" className="transition hover:text-white">Política de privacidade</Link></li>
+            <li><CookiePreferencesButton className="transition hover:text-white" /></li>
           </ul>
         </div>
 

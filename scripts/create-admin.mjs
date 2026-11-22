@@ -36,10 +36,12 @@ try {
   console.log("\n=== Criar administrador - 63 Uniformes ===\n");
   const fullName = (await rl.question("Nome completo: ")).trim() || "Administrador";
   const email = (await rl.question("E-mail: ")).trim().toLowerCase();
-  const password = (await rl.question("Senha (mín. 6 caracteres): ")).trim();
+  const password = (await rl.question("Senha (mín. 10 caracteres, com letras e números): ")).trim();
 
   if (!email.includes("@")) throw new Error("E-mail inválido.");
-  if (password.length < 6) throw new Error("Senha deve ter no mínimo 6 caracteres.");
+  if (password.length < 10 || !/[A-Za-z]/.test(password) || !/d/.test(password)) {
+    throw new Error("Senha deve ter no mínimo 10 caracteres, com letras e números.");
+  }
 
   const { data, error } = await supabase.auth.admin.createUser({
     email,

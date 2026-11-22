@@ -1,8 +1,11 @@
 "use server";
 
+import { after } from "next/server";
 import { createPublicClient, isSupabaseConfigured } from "@/lib/supabase/server";
+import { checkPublicSubmission } from "@/lib/antispam";
+import { sendQuoteAlert } from "@/lib/notify";
 import { onlyDigits } from "@/lib/utils";
-import { getProductBySlug, getSettings, saveDemoQuote } from "@/lib/data";
+import { getProductsBySlugs, getSettings, saveDemoQuote } from "@/lib/data";
 import {
   MAX_QUOTE_ITEMS,
   QUOTE_CUSTOMIZATION_CHOICES,
@@ -37,14 +40,23 @@ export async function submitQuote(_prev: QuoteFormState, formData: FormData): Pr
   if (name.length < 2) return { status: "error", message: "Informe o seu nome." };
   if (onlyDigits(phone).length < 10) return { status: "error", message: "Informe um telefone/WhatsApp válido com DDD." };
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { status: "error", message: "E-mail inválido." };
+  if (formData.get("consent") !== "on") {
+    return { status: "error", message: "Para enviar, aceite a Política de Privacidade." };
+  }
+
+  const spam = await checkPublicSubmission(String(formData.get("cf-turnstile-response") ?? "") || null);
+  if (!spam.ok) return { status: "error", message: spam.error };
 
   if (!isSupabaseConfigured()) {
     return { status: "success", message: "Pedido recebido (modo demonstração — configure o Supabase para salvar)." };
   }
 
+  // anon só tem INSERT (sem SELECT): o id é gerado aqui para o alerta apontar para o orçamento
+  const id = crypto.randomUUID();
   const { error } = await createPublicClient()
     .from("quote_requests")
     .insert({
+      id,
       name,
       phone,
       email,
@@ -62,6 +74,8 @@ export async function submitQuote(_prev: QuoteFormState, formData: FormData): Pr
     console.error("submitQuote", error);
     return { status: "error", message: "Não foi possível enviar agora. Tente novamente ou fale pelo WhatsApp." };
   }
+
+  after(() => sendQuoteAlert({ id, name, phone, email, company, message, summary: productName, quantity, source }));
 
   return { status: "success", message: "Pedido enviado com sucesso! Em breve entraremos em contato." };
 }
@@ -85,9 +99,13 @@ export interface QuoteCartPayload {
   items: { product_slug: string; color?: string | null; sizes: QuoteSizeQty[] }[];
   /** honeypot anti-spam */
   website?: string;
+  /** aceite da Política de Privacidade (LGPD) */
+  consent?: boolean;
+  /** token do Cloudflare Turnstile (quando configurado) */
+  turnstileToken?: string | null;
 }
 
-export type QuoteCompanyInfo = Pick<Settings, "store_name" | "address" | "city" | "phone" | "whatsapp" | "email" | "instagram">;
+export type QuoteCompanyInfo = Pick<Settings, "store_name" | "address" | "city" | "phone" | "whatsapp" | "email" | "instagram" | "pix_key">;
 
 export type QuoteCartResult =
   | { ok: true; quote: QuoteRequest; settings: QuoteCompanyInfo; saved: boolean; message: string }
@@ -110,6 +128,7 @@ export async function submitQuoteCart(payload: QuoteCartPayload): Promise<QuoteC
     whatsapp: settings.whatsapp,
     email: settings.email,
     instagram: settings.instagram,
+    pix_key: settings.pix_key ?? null,
   };
 
   const c = payload?.customer ?? ({} as QuoteCartPayload["customer"]);
@@ -128,14 +147,16 @@ export async function submitQuoteCart(payload: QuoteCartPayload): Promise<QuoteC
   if (document && document.length !== 11 && document.length !== 14) {
     return { ok: false, error: "CPF (11 dígitos) ou CNPJ (14 dígitos) inválido." };
   }
+  if (payload?.consent !== true) return { ok: false, error: "Para enviar, aceite a Política de Privacidade." };
 
   const rawItems = Array.isArray(payload?.items) ? payload.items.slice(0, MAX_QUOTE_ITEMS) : [];
   if (rawItems.length === 0) return { ok: false, error: "Adicione pelo menos um produto ao orçamento." };
 
-  // Nome, tecido e preço vêm do catálogo — nunca do navegador.
+  // Nome, tecido e preço vêm do catálogo — nunca do navegador (uma única consulta para todos os itens).
+  const catalog = await getProductsBySlugs(rawItems.map((raw) => str(raw?.product_slug, 200)));
   const items: QuoteItem[] = [];
   for (const raw of rawItems) {
-    const product = await getProductBySlug(str(raw?.product_slug, 200));
+    const product = catalog.get(str(raw?.product_slug, 200));
     if (!product) continue;
     const color = product.colors.find((col) => col.name === raw.color)?.name ?? null;
     const grid = new Map<string, number>();
@@ -199,6 +220,9 @@ export async function submitQuoteCart(payload: QuoteCartPayload): Promise<QuoteC
     return { ok: true, quote, settings: company, saved: false, message: "Recebido!" };
   }
 
+  const spam = await checkPublicSubmission(payload?.turnstileToken);
+  if (!spam.ok) return { ok: false, error: spam.error };
+
   if (!isSupabaseConfigured()) {
     saveDemoQuote(quote);
     return {
@@ -215,6 +239,13 @@ export async function submitQuoteCart(payload: QuoteCartPayload): Promise<QuoteC
   void _createdAt;
   const supabase = createPublicClient();
   let { error } = await supabase.from("quote_requests").insert(row);
+
+  // Número do orçamento é único no banco: em caso de colisão (raríssima) gera outro e tenta de novo
+  for (let attempt = 0; attempt < 3 && error?.code === "23505" && /quote_number/.test(error.message ?? ""); attempt++) {
+    quote.quote_number = generateQuoteNumber(now);
+    row.quote_number = quote.quote_number;
+    ({ error } = await supabase.from("quote_requests").insert(row));
+  }
 
   // Banco ainda sem a migração (colunas novas): salva no formato antigo, com tudo na mensagem.
   if (error && isMissingColumnError(error)) {
@@ -252,6 +283,21 @@ export async function submitQuoteCart(payload: QuoteCartPayload): Promise<QuoteC
     console.error("submitQuoteCart", error);
     return { ok: false, error: "Não foi possível enviar agora. Tente novamente ou fale pelo WhatsApp." };
   }
+
+  after(() =>
+    sendQuoteAlert({
+      id: quote.id,
+      number: quote.quote_number,
+      name,
+      phone,
+      email,
+      company: companyName,
+      city,
+      message,
+      items,
+      source: quote.source,
+    }),
+  );
 
   return { ok: true, quote, settings: company, saved: true, message: "Orçamento enviado! Em breve entraremos em contato." };
 }

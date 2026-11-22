@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { AlertTriangle, Loader2, ShieldCheck, UserPlus } from "lucide-react";
 import { createStaffUser, deleteStaffUser, updateUserRole } from "@/app/admin/actions/users";
 import { ConfirmButton, FormMessage, SubmitButton } from "@/components/admin/ui";
+import { PASSWORD_HINT, PASSWORD_MIN_LENGTH } from "@/lib/password";
 import type { ActionResult, Profile, Role } from "@/lib/types";
 import { formatDate } from "@/lib/utils";
 
@@ -47,7 +48,7 @@ export function UsersManager({ profiles, currentUserId, hasServiceKey }: Props) 
             </div>
             <div>
               <label className="label" htmlFor="u-pass">Senha inicial *</label>
-              <input id="u-pass" name="password" type="password" required minLength={6} className="input" placeholder="Mínimo 6 caracteres" />
+              <input id="u-pass" name="password" type="password" required minLength={PASSWORD_MIN_LENGTH} className="input" placeholder={PASSWORD_HINT} />
             </div>
             <div>
               <label className="label" htmlFor="u-role">Permissão</label>

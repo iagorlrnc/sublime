@@ -28,7 +28,7 @@ export async function GET(request: NextRequest, { params }: { params: Params }) 
 
   const quote = data as QuoteRequest;
   const settings = await getSettings();
-  const doc = buildQuoteDocument(quote, settings);
+  const doc = buildQuoteDocument(quote, settings, { pixKey: settings.pix_key });
   const template = await readFile(path.join(process.cwd(), "public", QUOTE_TEMPLATE_PATH));
   const format = request.nextUrl.searchParams.get("formato") === "docx" ? "docx" : "pdf";
   const fileName = quoteFileName(quoteNumberOf(quote), format);

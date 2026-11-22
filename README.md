@@ -33,6 +33,21 @@ Site institucional e vitrine de produtos da **63 Uniformes** (`@63uniformespmw`,
 
 ---
 
+### Segurança, LGPD e marketing
+- **Política de Privacidade** (`/privacidade`) e **aceite obrigatório** nos formulários de orçamento, validado também no servidor.
+- **Anti-spam**: honeypot + limite de 5 envios por IP a cada 10 minutos + **Cloudflare Turnstile** (opcional).
+- **Aviso por e-mail** à equipe a cada novo orçamento, com link direto para o painel (Resend, opcional).
+- **Google Analytics 4 e Meta Pixel** carregados **somente após o aceite de cookies**, com evento de conversão `generate_lead` / `Lead` ao enviar orçamento.
+- **Dados estruturados (JSON-LD)**: `ClothingStore` (SEO local) em todas as páginas e `Product` nas páginas de produto.
+
+- **Verificação em duas etapas (2FA/TOTP)** em *Meu perfil* e senhas com no mínimo 10 caracteres (letras e números).
+- **PIX no orçamento**: QR Code e “copia e cola” (padrão BR Code do Banco Central) do sinal ou do valor total, sem gateway e sem taxa; a condição de pagamento e a chave saem no PDF/Word.
+- **Contador de visualizações protegido**: no máximo 1 visualização por visitante por produto por dia.
+- **Monitoramento de erros**: erros do servidor e do navegador viram log estruturado e, opcionalmente, alerta em um webhook (Slack/Discord).
+- **Provador 3D**: peça na cor escolhida pelo cliente e com acabamento do tipo de produto (gola e botões na polo, manga longa na pesca, faixas refletivas e bolso na profissional, recortes e punhos no esportivo). Modelos comprimidos com Meshopt (~3,4 MB → ~0,8 MB).
+
+> Todos esses recursos opcionais ligam sozinhos ao preencher as variáveis correspondentes no `.env.local` (veja o `.env.example`).
+
 ## Como configurar e rodar localmente
 
 ### 1. Instalar dependências
@@ -56,6 +71,8 @@ NEXT_PUBLIC_SITE_URL=http://localhost:3000
    - `http://admin.localhost:3000/auth/confirm`
    - `https://admin.seudominio.com.br/auth/confirm` (em produção)
 
+> **Banco já existente?** Rode também as migrações em [`supabase/migrations`](supabase/migrations) (em ordem de data) no SQL Editor. A de `20261123` traz o contador de visualizações protegido, o número de orçamento único e os campos do PIX.
+
 ### 3. Criar o primeiro administrador
 Com `SUPABASE_SERVICE_ROLE_KEY` definida no `.env.local`, rode:
 ```bash
@@ -75,6 +92,18 @@ npm run dev
 > **Modo demonstração**: mesmo antes de preencher o `.env.local`, a vitrine pública funciona exibindo dados de exemplo da 63 Uniformes.
 
 ---
+
+## Qualidade
+
+```bash
+npm run typecheck   # checagem de tipos
+npm test            # testes unitários (Vitest): PIX, orçamento, senha, anti-spam, SEO e provador
+npm run build       # build de produção
+```
+
+O GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) roda os três a cada push e pull request.
+
+Depois de regerar os manequins (`node scripts/build-mannequins.mjs`), rode `npm run compress-mannequins` para comprimir os `.glb` e converter as texturas.
 
 ## Deploy em produção (Vercel / DNS)
 

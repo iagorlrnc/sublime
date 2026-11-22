@@ -18,6 +18,8 @@ import {
 } from "lucide-react";
 import { submitQuoteCart, type QuoteCartPayload, type QuoteCompanyInfo } from "@/app/(site)/actions";
 import { ProductImage } from "@/components/ProductImage";
+import { PrivacyConsent, TurnstileWidget } from "@/components/site/FormGuards";
+import { trackLead } from "@/components/site/Analytics";
 import { WhatsAppIcon } from "@/components/icons";
 import { useQuoteCart, type QuoteCartLine } from "@/components/site/QuoteCartProvider";
 import {
@@ -81,7 +83,7 @@ async function generateDocuments(quote: QuoteRequest, company: QuoteCompanyInfo)
     import("@/lib/quote-document"),
     fetch(QUOTE_TEMPLATE_PATH),
   ]);
-  const data = buildQuoteDocument(quote, company);
+  const data = buildQuoteDocument(quote, company, { pixKey: company.pix_key });
   const template = templateRes.ok ? await templateRes.arrayBuffer() : null;
   const logo = template ? await extractTemplateLogo(template).catch(() => null) : null;
 
@@ -362,6 +364,8 @@ function CustomerForm({
   const [customization, setCustomization] = useState<string[]>([]);
   const [payments, setPayments] = useState<string[]>([]);
   const [delivery, setDelivery] = useState<QuoteDelivery | null>(null);
+  const [consent, setConsent] = useState(false);
+  const [captchaReset, setCaptchaReset] = useState(0);
 
   const toggle = (list: string[], value: string) => (list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
 
@@ -389,12 +393,15 @@ function CustomerForm({
       },
       items: lines.map((l) => ({ product_slug: l.product_slug, color: l.color, sizes: l.sizes })),
       website: get("website"),
+      consent,
+      turnstileToken: get("cf-turnstile-response") || null,
     };
 
     startTransition(async () => {
       const res = await submitQuoteCart(payload);
       if (!res.ok) {
         setError(res.error);
+        setCaptchaReset((n) => n + 1);
         return;
       }
       let pdfUrl: string | null = null;
@@ -405,6 +412,7 @@ function CustomerForm({
       } catch (err) {
         console.error("Falha ao gerar o PDF do orçamento", err);
       }
+      if (res.saved) trackLead({ items: res.quote.items?.length ?? 0 });
       onDone({ quote: res.quote, pdfUrl, docxUrl, message: res.message, saved: res.saved });
     });
   }
@@ -540,6 +548,11 @@ function CustomerForm({
           className="input resize-none"
           placeholder="Ex.: logo no peito e nas costas, nomes e números, prazo desejado..."
         />
+      </div>
+
+      <div className="space-y-3">
+        <PrivacyConsent id="c-consent" checked={consent} onChange={setConsent} />
+        <TurnstileWidget resetKey={captchaReset} />
       </div>
 
       {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700 ring-1 ring-red-200">{error}</p>}

@@ -661,6 +661,11 @@ export function buildCylindricalGeometry(
   geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
   geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
   geo.setIndex(outIndex);
+  // vértice de saída -> vértice original (duplicatas da costura apontam para a origem)
+  const sourceIndex = new Int32Array(positions.length / 3);
+  for (let k = 0; k < vcount; k++) sourceIndex[k] = k;
+  for (const [orig, dup] of dupMap) sourceIndex[dup] = orig;
+  geo.userData.sourceIndex = sourceIndex;
   geo.computeVertexNormals();
   // Suaviza normais através das duplicatas da costura
   if (dupMap.size) {

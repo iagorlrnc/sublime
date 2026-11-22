@@ -3,7 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { assertStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import type { ActionResult, QuoteItem, QuoteStatus } from "@/lib/types";
+import { getSettings } from "@/lib/data";
+import { buildPixPayload, sanitizeTxid } from "@/lib/pix";
+import { quoteItemsOf, quoteNumberOf, quoteTotals } from "@/lib/quote";
+import type { ActionResult, QuoteItem, QuotePayment, QuoteRequest, QuoteStatus } from "@/lib/types";
 
 const VALID_STATUSES: QuoteStatus[] = ["novo", "em_andamento", "orcamento_enviado", "fechado", "perdido"];
 
@@ -96,4 +99,100 @@ export async function deleteQuote(id: string): Promise<ActionResult> {
   revalidatePath("/admin");
   revalidatePath("/admin/orcamentos");
   return { ok: true };
+}
+
+/* ------------------------------------------------------------------ PIX */
+
+/** Gera (ou refaz) a cobrança PIX do orçamento: sinal de X% do total, com QR Code e "copia e cola". */
+export async function createPixCharge(id: string, percentRaw: number): Promise<ActionResult> {
+  try {
+    await assertStaff();
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
+  }
+
+  const percent = Math.round(Number(percentRaw));
+  if (!Number.isFinite(percent) || percent < 1 || percent > 100) return { ok: false, error: "Percentual deve ser entre 1% e 100%." };
+
+  const settings = await getSettings();
+  if (!settings.pix_key || !settings.pix_name || !settings.pix_city) {
+    return { ok: false, error: "Cadastre chave, nome e cidade do PIX em Configurações antes de gerar a cobrança." };
+  }
+
+  const supabase = await createClient();
+  const { data, error: readError } = await supabase.from("quote_requests").select("*").eq("id", id).maybeSingle();
+  if (readError) return { ok: false, error: readError.message };
+  if (!data) return { ok: false, error: "Orçamento não encontrado." };
+
+  const quote = data as QuoteRequest;
+  const totals = quoteTotals(quoteItemsOf(quote));
+  if (totals.subtotal === null || totals.subtotal <= 0) {
+    return { ok: false, error: "Defina o valor unitário de todos os itens antes de gerar o PIX." };
+  }
+
+  const amount = Math.round(totals.subtotal * percent) / 100;
+  const number = quoteNumberOf(quote);
+  const txid = sanitizeTxid(number);
+  let brcode: string;
+  try {
+    brcode = buildPixPayload({
+      key: settings.pix_key,
+      name: settings.pix_name,
+      city: settings.pix_city,
+      amount,
+      txid,
+      description: percent < 100 ? `Sinal ${number}` : number,
+    });
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
+  }
+
+  const payment: QuotePayment = {
+    method: "pix",
+    percent,
+    total: totals.subtotal,
+    amount,
+    txid,
+    brcode,
+    status: "pendente",
+    created_at: new Date().toISOString(),
+    paid_at: null,
+  };
+
+  const { error } = await supabase.from("quote_requests").update({ payment }).eq("id", id);
+  if (error) {
+    if (/payment/.test(error.message)) {
+      return { ok: false, error: "Aplique a migração supabase/migrations/20261123_seguranca_pix.sql para usar o PIX." };
+    }
+    return { ok: false, error: error.message };
+  }
+
+  revalidatePath(`/admin/orcamentos/${id}`);
+  return { ok: true, message: "Cobrança PIX gerada!" };
+}
+
+/** Marca a cobrança como paga / pendente, ou remove (status = null). */
+export async function setPixStatus(id: string, status: "pago" | "pendente" | null): Promise<ActionResult> {
+  try {
+    await assertStaff();
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
+  }
+
+  const supabase = await createClient();
+  const { data, error: readError } = await supabase.from("quote_requests").select("payment").eq("id", id).maybeSingle();
+  if (readError) return { ok: false, error: readError.message };
+  const current = (data?.payment ?? null) as QuotePayment | null;
+  if (!current && status) return { ok: false, error: "Este orçamento ainda não tem cobrança PIX." };
+
+  const payment =
+    status === null || !current
+      ? null
+      : { ...current, status, paid_at: status === "pago" ? new Date().toISOString() : null };
+
+  const { error } = await supabase.from("quote_requests").update({ payment }).eq("id", id);
+  if (error) return { ok: false, error: error.message };
+
+  revalidatePath(`/admin/orcamentos/${id}`);
+  return { ok: true, message: status === "pago" ? "Pagamento confirmado." : status === null ? "Cobrança removida." : "Pagamento reaberto." };
 }

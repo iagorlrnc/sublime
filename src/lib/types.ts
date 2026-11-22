@@ -99,6 +99,19 @@ export interface QuotePreferences {
   delivery?: QuoteDelivery | null;
 }
 
+export interface QuotePayment {
+  method: "pix";
+  /** percentual do total cobrado agora (100 = valor integral) */
+  percent: number;
+  total: number;
+  amount: number;
+  txid: string;
+  brcode: string;
+  status: "pendente" | "pago";
+  created_at: string;
+  paid_at?: string | null;
+}
+
 export interface QuoteRequest {
   id: string;
   name: string;
@@ -122,6 +135,8 @@ export interface QuoteRequest {
   city?: string | null;
   items?: QuoteItem[] | null;
   preferences?: QuotePreferences | null;
+  /** Cobrança PIX gerada pelo painel (sinal ou valor total) */
+  payment?: QuotePayment | null;
 }
 
 export interface Banner {
@@ -172,6 +187,11 @@ export interface Settings {
   stats_clients: string | null;
   stats_pieces: string | null;
   stats_followers: string | null;
+  /** Recebimento via PIX (opcionais até a migração 20261123) */
+  pix_key?: string | null;
+  pix_name?: string | null;
+  pix_city?: string | null;
+  pix_deposit_pct?: number | null;
 }
 
 export type ActionResult = { ok: true; message?: string } | { ok: false; error: string };

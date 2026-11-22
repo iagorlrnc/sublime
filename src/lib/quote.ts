@@ -77,7 +77,10 @@ export function quoteItemsText(items: QuoteItem[]) {
 export function generateQuoteNumber(date = new Date()) {
   const p = (n: number) => String(n).padStart(2, "0");
   const ymd = `${String(date.getFullYear()).slice(2)}${p(date.getMonth() + 1)}${p(date.getDate())}`;
-  const rand = Math.random().toString(36).slice(2, 6).toUpperCase().padEnd(4, "0");
+  // 6 caracteres aleatórios criptográficos (sem 0/O/1/I para não confundir ao ditar): ~887 milhões por dia
+  const alphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+  const bytes = crypto.getRandomValues(new Uint8Array(6));
+  const rand = Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("");
   return `ORC-${ymd}-${rand}`;
 }
 
@@ -140,7 +143,7 @@ export interface QuoteDocumentData {
 export function buildQuoteDocument(
   q: QuoteRequest,
   settings: Pick<Settings, "store_name" | "address" | "city" | "phone" | "whatsapp" | "email" | "instagram">,
-  extra: { productionTime?: string | null; cnpj?: string | null } = {},
+  extra: { productionTime?: string | null; cnpj?: string | null; pixKey?: string | null } = {},
 ): QuoteDocumentData {
   const issued = new Date(q.created_at);
   const valid = new Date(issued.getTime() + QUOTE_VALIDITY_DAYS * 24 * 60 * 60 * 1000);
@@ -198,10 +201,19 @@ export function buildQuoteDocument(
     customizationOther: prefs.customization_other ?? "",
     payments: prefs.payment_methods ?? [],
     delivery: prefs.delivery ?? null,
-    paymentCondition: "",
+    paymentCondition: paymentConditionOf(q),
     productionTime: extra.productionTime ?? "",
-    pixKey: "",
+    pixKey: extra.pixKey ?? "",
   };
+}
+
+/** "Sinal de 50% via PIX (R$ 600,00) — pago em 23/11/2026; restante na entrega." */
+export function paymentConditionOf(q: Pick<QuoteRequest, "payment">) {
+  const p = q.payment;
+  if (!p) return "";
+  const paid = p.status === "pago" && p.paid_at ? ` — pago em ${formatDateBR(new Date(p.paid_at))}` : "";
+  if (p.percent >= 100) return `Pagamento integral via PIX (R$ ${formatMoney(p.amount)})${paid}.`;
+  return `Sinal de ${p.percent}% via PIX (R$ ${formatMoney(p.amount)})${paid}; restante (R$ ${formatMoney(p.total - p.amount)}) na entrega.`;
 }
 
 /** Nome de arquivo seguro: orcamento-ORC-261122-AB12. */

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import type { BodyMeasurements, FitEvaluation, GarmentType, Gender } from "@/lib/mannequin";
 import { buildBodySurface, clamp, lerp, type JointName, type Joints } from "./mannequin3d/wrap";
 import { buildShirt, buildUnderwear, type BodyLines, type UnderwearSet } from "./mannequin3d/garments";
@@ -61,13 +62,13 @@ interface LoadedMannequin {
 }
 
 const MODEL_PATHS: Record<Gender, string> = {
-  masculino: "/manequins/manequim-masculino.glb?v=5",
-  feminino: "/manequins/manequim-feminino.glb?v=5",
+  masculino: "/manequins/manequim-masculino.glb?v=6",
+  feminino: "/manequins/manequim-feminino.glb?v=6",
 };
 
 const SHIRT_PATHS: Record<Gender, string> = {
-  masculino: "/manequins/camiseta-basica-masculino.glb?v=1",
-  feminino: "/manequins/camiseta-basica-feminino.glb?v=1",
+  masculino: "/manequins/camiseta-basica-masculino.glb?v=2",
+  feminino: "/manequins/camiseta-basica-feminino.glb?v=2",
 };
 
 /** Calcula os morphTargetInfluences a partir das medidas reais (cm) do usuário e da calibração do .glb. */
@@ -176,6 +177,8 @@ function disposeGroup(group: THREE.Object3D) {
 export function MannequinCanvas3D({
   body,
   dressed,
+  garmentType,
+  garmentColor,
   fit,
   showHeatmap,
   showMeasures = true,
@@ -234,7 +237,7 @@ export function MannequinCanvas3D({
       });
     shirtTexRef.current = {
       diffuse: null, // cor sólida padronizada: só o relevo da malha é usado
-      bump: loadTex("/manequins/camiseta-basica-relevo.png", false),
+      bump: loadTex("/manequins/camiseta-basica-relevo.webp", false),
     };
     studioRef.current = studio;
 
@@ -338,7 +341,8 @@ export function MannequinCanvas3D({
 
     setLoading(true);
     setLoadError(null);
-    const loader = new GLTFLoader();
+    // Modelos comprimidos com EXT_meshopt_compression (scripts/compress-mannequins.mjs)
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     Promise.all([
       loader.loadAsync(MODEL_PATHS[gender]),
       loader.loadAsync(SHIRT_PATHS[gender]).catch((e) => {
@@ -485,12 +489,13 @@ export function MannequinCanvas3D({
     };
     setUnderwearClip(null);
 
-    // Camiseta básica padronizada (mesma peça para todos os produtos), no tamanho real escolhido
+    // Peça no tamanho real escolhido, na cor do cliente e com os acabamentos do tipo de produto
     if (dressed && fit) {
       const garment = new THREE.Group();
-      // Camiseta básica real (CC0) ajustada ao tamanho; procedural apenas como reserva
+      // Camiseta real (CC0) ajustada ao tamanho; manga longa (pesca) e reserva usam a peça procedural
+      const longSleeve = garmentType === "pesca";
       garment.add(
-        mannequin.shirtTemplate
+        mannequin.shirtTemplate && !longSleeve
           ? buildTemplateShirt({
               template: mannequin.shirtTemplate,
               weights,
@@ -502,10 +507,12 @@ export function MannequinCanvas3D({
               fit,
               showHeatmap,
               textures: shirtTexRef.current,
+              color: garmentColor,
+              style: garmentType,
             })
-          : buildShirt({ surf, body, fit, showHeatmap }),
+          : buildShirt({ surf, body, fit, showHeatmap, color: garmentColor, style: garmentType }),
       );
-      const info = garment.children[0]?.userData.shirtInfo as ShirtGeometryInfo | undefined;
+      const info = (garment.children[0]?.userData.shirtInfo ?? null) as ShirtGeometryInfo | null;
       if (info) {
         // Cueca/short só aparece abaixo da barra: por baixo do tecido ela é recortada
         setUnderwearClip(new THREE.Plane(new THREE.Vector3(0, -1, 0), info.hemY + 0.012));
@@ -528,7 +535,7 @@ export function MannequinCanvas3D({
     if (controlsRef.current) {
       controlsRef.current.target.y = Math.max(0.6, (body.height / 100) * 0.54);
     }
-  }, [body, dressed, fit, showHeatmap, showMeasures, modelVersion]);
+  }, [body, dressed, fit, showHeatmap, showMeasures, modelVersion, garmentType, garmentColor]);
 
   return (
     <div className="relative h-full w-full">

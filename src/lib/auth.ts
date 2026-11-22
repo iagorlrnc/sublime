@@ -16,6 +16,9 @@ export const getSessionProfile = cache(
       data: { user },
     } = await supabase.auth.getUser();
     if (!user) return null;
+    // 2FA ativo e ainda não confirmado nesta sessão (aal1): trata como não autenticado
+    const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2") return null;
     const { data: profile, error } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
     if (error) console.error("getSessionProfile error:", error);
     return {

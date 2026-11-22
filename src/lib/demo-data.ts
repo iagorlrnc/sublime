@@ -325,6 +325,10 @@ export const DEMO_SETTINGS: Settings = {
   stats_clients: "+1.000",
   stats_pieces: "+50 mil",
   stats_followers: "+16 mil",
+  pix_key: null,
+  pix_name: null,
+  pix_city: null,
+  pix_deposit_pct: 50,
 };
 
 /** Exemplo de orçamento com vários itens (modo demonstração). */

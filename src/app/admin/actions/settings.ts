@@ -18,6 +18,11 @@ export async function saveSettings(_prev: ActionResult | null, formData: FormDat
 
   const instagram = String(formData.get("instagram") ?? "").trim().replace(/^@/, "") || null;
   const whatsapp = onlyDigits(String(formData.get("whatsapp") ?? "")) || null;
+  const pixKey = String(formData.get("pix_key") ?? "").trim() || null;
+  const depositPct = Math.round(Number(formData.get("pix_deposit_pct") ?? 50));
+  if (!Number.isFinite(depositPct) || depositPct < 1 || depositPct > 100) {
+    return { ok: false, error: "O sinal via PIX deve ser entre 1% e 100%." };
+  }
 
   const payload = {
     store_name: storeName,
@@ -36,11 +41,20 @@ export async function saveSettings(_prev: ActionResult | null, formData: FormDat
     stats_clients: String(formData.get("stats_clients") ?? "").trim() || null,
     stats_pieces: String(formData.get("stats_pieces") ?? "").trim() || null,
     stats_followers: String(formData.get("stats_followers") ?? "").trim() || null,
+    pix_key: pixKey,
+    pix_name: String(formData.get("pix_name") ?? "").trim().slice(0, 25) || null,
+    pix_city: String(formData.get("pix_city") ?? "").trim().slice(0, 15) || null,
+    pix_deposit_pct: depositPct,
   };
 
   const supabase = await createClient();
   const { error } = await supabase.from("settings").update(payload).eq("id", 1);
-  if (error) return { ok: false, error: error.message };
+  if (error) {
+    if (/pix_/.test(error.message)) {
+      return { ok: false, error: "Aplique a migração supabase/migrations/20261123_seguranca_pix.sql para salvar os dados do PIX." };
+    }
+    return { ok: false, error: error.message };
+  }
 
   revalidatePath("/", "layout");
   revalidatePath("/sobre");

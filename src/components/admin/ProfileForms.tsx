@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { KeyRound, User } from "lucide-react";
 import { updateOwnPassword, updateOwnProfile } from "@/app/admin/actions/users";
 import { FormMessage, SubmitButton } from "@/components/admin/ui";
+import { PASSWORD_HINT, PASSWORD_MIN_LENGTH } from "@/lib/password";
 import type { ActionResult } from "@/lib/types";
 
 export function ProfileForms({ fullName, email, role }: { fullName: string; email: string; role: string }) {
@@ -39,11 +40,11 @@ export function ProfileForms({ fullName, email, role }: { fullName: string; emai
         <FormMessage state={passState} />
         <div>
           <label className="label" htmlFor="pw-new">Nova senha</label>
-          <input id="pw-new" name="password" type="password" required minLength={6} className="input" placeholder="Mínimo 6 caracteres" />
+          <input id="pw-new" name="password" type="password" required minLength={PASSWORD_MIN_LENGTH} autoComplete="new-password" className="input" placeholder={PASSWORD_HINT} />
         </div>
         <div>
           <label className="label" htmlFor="pw-confirm">Confirmar nova senha</label>
-          <input id="pw-confirm" name="confirm" type="password" required minLength={6} className="input" placeholder="Repita a nova senha" />
+          <input id="pw-confirm" name="confirm" type="password" required minLength={PASSWORD_MIN_LENGTH} autoComplete="new-password" className="input" placeholder="Repita a nova senha" />
         </div>
         <SubmitButton className="w-full" pendingText="Alterando...">Alterar senha</SubmitButton>
       </form>

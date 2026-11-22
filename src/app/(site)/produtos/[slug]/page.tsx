@@ -10,6 +10,7 @@ import { ProductCard } from "@/components/site/ProductCard";
 import { ViewTracker } from "@/components/site/ViewTracker";
 import { getAllProductSlugs, getProductBySlug, getRelatedProducts, getSettings } from "@/lib/data";
 import { formatPrice } from "@/lib/utils";
+import { jsonLdString, productJsonLd } from "@/lib/seo";
 
 export const revalidate = 60;
 
@@ -49,6 +50,7 @@ export default async function ProductPage({ params }: { params: Params }) {
   return (
     <>
       <ViewTracker slug={product.slug} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(productJsonLd(product, settings)) }} />
       <div className="border-b border-slate-100 bg-slate-50">
         <nav className="container-page flex flex-wrap items-center gap-1.5 py-4 text-sm text-slate-500">
           <Link href="/" className="hover:text-brand-700">Início</Link>/

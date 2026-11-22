@@ -1,5 +1,7 @@
 import * as THREE from "three";
-import type { BodyMeasurements, FitEvaluation, Gender } from "@/lib/mannequin";
+import type { BodyMeasurements, FitEvaluation, GarmentType, Gender } from "@/lib/mannequin";
+import { buildStyleOverlays, styledVertexColor, type StyleContext } from "./styles";
+import type { ShirtGeometryInfo } from "./templateShirt";
 import {
   buildCylindricalGeometry,
   buildLoopBand,
@@ -338,6 +340,10 @@ interface TorsoGarment {
   index: number[];
   vcount: number;
   topY: number;
+  /** distância ao longo do braço desde o ombro (m) para vértices de manga; -1 no tronco */
+  sleeveS: Float32Array;
+  /** vértice do corpo de origem (-1 nos vértices extras da saia) */
+  srcBody: Int32Array;
 }
 
 interface Slice {
@@ -637,7 +643,14 @@ function buildTorsoGarment(o: TorsoGarmentOptions, slicesIn?: BodySlices): Torso
     }
   }
 
-  return { pos, index, vcount, topY };
+  const sleeveS = new Float32Array(vcount).fill(-1);
+  const srcBody = new Int32Array(vcount).fill(-1);
+  for (let k = 0; k < w.count; k++) {
+    const bi = w.src[k];
+    srcBody[k] = bi;
+    if (s.armSide[bi] !== 0 && s.armS[bi] >= 0.05) sleeveS[k] = s.armS[bi];
+  }
+  return { pos, index, vcount, topY, sleeveS, srcBody };
 }
 
 /* ------------------------------------------------------------------ */
@@ -651,10 +664,17 @@ export interface ShirtParams {
   body: BodyMeasurements;
   fit: FitEvaluation;
   showHeatmap: boolean;
+  /** cor escolhida pelo cliente (hex) */
+  color?: string;
+  /** tipo de peça (pesca = manga longa) */
+  style?: GarmentType;
 }
 
 export function buildShirt(p: ShirtParams): THREE.Group {
   const { surf: s, body, fit, showHeatmap } = p;
+  const style: GarmentType = p.style ?? "camiseta";
+  const color = p.color || STANDARD_TEE_COLOR;
+  const longSleeve = style === "pesca";
   const group = new THREE.Group();
   const g = fit.garment;
 
@@ -677,9 +697,11 @@ export function buildShirt(p: ShirtParams): THREE.Group {
   // A barra não para onde o corpo é mais largo que o tecido aguenta: sobe até onde cabe
   while (hemY < hullTop - 0.2 && slices.perimeter(hemY) > G * 1.1) hemY += 0.01;
 
-  // Manga curta básica (padronizada), também encurta quando a peça está apertada
-  const sleeveCm = g.sleeveCm > 35 ? 21 : g.sleeveCm;
-  const sleeveLen = clamp(sleeveCm / 100 / (1 + 0.8 * (stretch - 1)), 0.09, s.armLen * 0.5);
+  // Manga curta (ou longa na camisa de pesca), também encurta quando a peça está apertada
+  const sleeveCm = longSleeve ? (g.sleeveCm > 35 ? g.sleeveCm : 60) : g.sleeveCm > 35 ? 21 : g.sleeveCm;
+  const sleeveLen = longSleeve
+    ? clamp(sleeveCm / 100 / (1 + 0.4 * (stretch - 1)), 0.3, s.armLen * 0.78)
+    : clamp(sleeveCm / 100 / (1 + 0.8 * (stretch - 1)), 0.09, s.armLen * 0.5);
   const armEase = clamp(((G - body.chest / 100) / (Math.PI * 2)) * 0.45, 0, 0.022);
   const tight = stretch > 1.0;
 
@@ -701,7 +723,7 @@ export function buildShirt(p: ShirtParams): THREE.Group {
     slices,
   );
   if (!built) return group;
-  const { pos, index, vcount } = built;
+  const { pos, index, vcount, sleeveS, srcBody } = built;
 
   const geo = buildCylindricalGeometry(pos, vcount, index, (x, y, z) => {
     let a = Math.atan2(z - s.centerZ(y), x) / (Math.PI * 2);
@@ -709,8 +731,31 @@ export function buildShirt(p: ShirtParams): THREE.Group {
     return [1 - a, clamp((y - hemY) / Math.max(0.1, topY - hemY), 0, 1)];
   });
 
-  const tex = createGarmentTexture(STANDARD_TEE_COLOR, showHeatmap, fit);
+  const styled = !showHeatmap && style !== "camiseta";
+  // Peça com acabamentos: textura neutra (só costuras) e a cor vem por vértice
+  const tex = createGarmentTexture(styled ? "#ffffff" : color, showHeatmap, fit);
   const shirtMat = fabricMaterial({ map: tex, roughness: 0.86, sheen: 0.7, bumpScale: 0.6 });
+  if (styled) {
+    // Acabamentos do tipo de peça por vértice
+    const base = new THREE.Color(color);
+    const ctx: StyleContext = { style, base, hullTop, hemY, neckZ: s.neckZ, centerZ: s.centerZ, sleeveLen };
+    const posAttr = geo.attributes.position as THREE.BufferAttribute;
+    const cols = new Float32Array(posAttr.count * 3);
+    const c = new THREE.Color();
+    for (let k = 0; k < posAttr.count; k++) {
+      const x = posAttr.getX(k);
+      const y = posAttr.getY(k);
+      const z = posAttr.getZ(k);
+      const srcIdx = (geo.userData.sourceIndex as Int32Array | undefined)?.[k] ?? k;
+      const sv = srcIdx < sleeveS.length ? sleeveS[srcIdx] : -1;
+      styledVertexColor(ctx, c, x, y, z, { isSleeve: sv >= 0, s: Math.max(0, sv) });
+      cols[k * 3] = c.r;
+      cols[k * 3 + 1] = c.g;
+      cols[k * 3 + 2] = c.b;
+    }
+    geo.setAttribute("color", new THREE.BufferAttribute(cols, 3));
+    shirtMat.vertexColors = true;
+  }
   const shirt = new THREE.Mesh(geo, shirtMat);
   shirt.castShadow = true;
   shirt.receiveShadow = true;
@@ -718,7 +763,7 @@ export function buildShirt(p: ShirtParams): THREE.Group {
 
   // Acabamentos: gola careca canelada, barra das mangas e barra inferior
   const metric = (key: string) => fit.metrics.find((m) => m.key === key)?.normalizedDelta ?? 0;
-  const baseCol = new THREE.Color(STANDARD_TEE_COLOR);
+  const baseCol = new THREE.Color(color);
   const trimColor = (key: string, mul: number) =>
     showHeatmap ? new THREE.Color(heatmapHex(metric(key))) : baseCol.clone().multiplyScalar(mul);
   const collarMat = fabricMaterial({ color: trimColor("shoulders", 0.85), roughness: 0.8, bumpScale: 0.25 });
@@ -753,6 +798,64 @@ export function buildShirt(p: ShirtParams): THREE.Group {
       { a: -0.026, r: 0.0018 },
     ], hemMat, new THREE.Vector3(0, -1, 0));
   }
+
+  if (!showHeatmap) {
+    group.add(
+      buildStyleOverlays({
+        style,
+        pos: Float32Array.from(pos),
+        count: vcount,
+        sleeveS: (k) => sleeveS[k],
+        sleeveSide: (k) => (srcBody[k] >= 0 ? s.armSide[srcBody[k]] : 0),
+        armTangent: (k) => {
+          const bi = Math.max(0, srcBody[k]);
+          return new THREE.Vector3(s.armTan[bi * 3], s.armTan[bi * 3 + 1], s.armTan[bi * 3 + 2]);
+        },
+        base: new THREE.Color(color),
+        hullTop,
+        hemY,
+        sleeveLen,
+      }),
+    );
+  }
+
+  // Extremidades da peça vestida (cotas de medida e recorte da roupa íntima), como na camiseta modelo
+  let hemMinX = Infinity;
+  let hemMaxX = -Infinity;
+  let hemFrontZ = -Infinity;
+  let torsoMaxX = 0;
+  const seamPts: Record<1 | -1, THREE.Vector3 | null> = { 1: null, [-1]: null } as Record<1 | -1, THREE.Vector3 | null>;
+  for (let k = 0; k < vcount; k++) {
+    const x = pos[k * 3];
+    const y = pos[k * 3 + 1];
+    const z = pos[k * 3 + 2];
+    if (sleeveS[k] >= 0) {
+      if (sleeveS[k] < 0.08) {
+        const side = (x >= 0 ? 1 : -1) as 1 | -1;
+        const cur = seamPts[side];
+        if (!cur || y > cur.y) seamPts[side] = new THREE.Vector3(x, y, z);
+      }
+      continue;
+    }
+    if (y < hullTop) torsoMaxX = Math.max(torsoMaxX, Math.abs(x));
+    if (y < hemY + 0.03) {
+      hemMinX = Math.min(hemMinX, x);
+      hemMaxX = Math.max(hemMaxX, x);
+      hemFrontZ = Math.max(hemFrontZ, z);
+    }
+  }
+  const info: ShirtGeometryInfo = {
+    topY,
+    hemY,
+    hemMinX: Number.isFinite(hemMinX) ? hemMinX : -0.2,
+    hemMaxX: Number.isFinite(hemMaxX) ? hemMaxX : 0.2,
+    hemFrontZ: Number.isFinite(hemFrontZ) ? hemFrontZ : 0.12,
+    torsoMaxX,
+    shoulderL: seamPts[1] ?? new THREE.Vector3(s.shoulderAbsX, s.shoulderY + 0.03, s.neckZ),
+    shoulderR: seamPts[-1] ?? new THREE.Vector3(-s.shoulderAbsX, s.shoulderY + 0.03, s.neckZ),
+    neckZ: s.neckZ,
+  };
+  group.userData.shirtInfo = info;
 
   return group;
 }

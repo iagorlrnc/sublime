@@ -1,6 +1,7 @@
 import * as THREE from "three";
-import type { BodyMeasurements, FitEvaluation } from "@/lib/mannequin";
+import type { BodyMeasurements, FitEvaluation, GarmentType } from "@/lib/mannequin";
 import { BodySlices, heatmapHex, STANDARD_TEE_COLOR } from "./garments";
+import { buildPoloDetails, buildStyleOverlays, styledVertexColor, type StyleContext } from "./styles";
 import { clamp, lerp, smoothstep, type BodySurface } from "./wrap";
 
 /**
@@ -25,10 +26,15 @@ export interface TemplateShirtParams {
   fit: FitEvaluation;
   showHeatmap: boolean;
   textures: ShirtTextures;
+  /** cor escolhida pelo cliente (hex); padrão: azul da marca */
+  color?: string;
+  /** tipo de peça: define acabamentos (gola polo, faixas refletivas, recortes...) */
+  style?: GarmentType;
 }
 
 export function buildTemplateShirt(p: TemplateShirtParams): THREE.Group {
   const { template, weights, xzScale, hScale, yOffset, surf: s, body, fit, showHeatmap, textures } = p;
+  const style: GarmentType = p.style ?? "camiseta";
   const g = fit.garment;
   const group = new THREE.Group();
 
@@ -254,7 +260,7 @@ export function buildTemplateShirt(p: TemplateShirtParams): THREE.Group {
   if (src.index) geo.setIndex(src.index.clone());
   geo.computeVertexNormals();
 
-  // Cor: azul sólido padronizado, ou mapa de calor por altura
+  // Cor: a escolhida pelo cliente com os acabamentos do tipo de peça, ou mapa de calor por altura
   const colors = new Float32Array(n * 3);
   const metric = (key: string) => fit.metrics.find((m) => m.key === key)?.normalizedDelta ?? 0;
   const heat = [
@@ -263,7 +269,8 @@ export function buildTemplateShirt(p: TemplateShirtParams): THREE.Group {
     new THREE.Color(heatmapHex(metric("waist"))),
     new THREE.Color(heatmapHex(metric("length"))),
   ];
-  const solid = new THREE.Color(STANDARD_TEE_COLOR);
+  const base = new THREE.Color(p.color || STANDARD_TEE_COLOR);
+  const styleCtx: StyleContext = { style, base, hullTop, hemY, neckZ: s.neckZ, centerZ: s.centerZ, sleeveLen: sleeveTarget };
   const c = new THREE.Color();
   for (let k = 0; k < n; k++) {
     if (showHeatmap) {
@@ -271,7 +278,10 @@ export function buildTemplateShirt(p: TemplateShirtParams): THREE.Group {
       const i0 = Math.min(2, Math.floor(t));
       c.copy(heat[i0]).lerp(heat[i0 + 1], t - i0);
     } else {
-      c.copy(solid);
+      styledVertexColor(styleCtx, c, out[k * 3], out[k * 3 + 1], out[k * 3 + 2], {
+        isSleeve: isSleeve(k),
+        s: s.armS[near[k]] * sleeveK,
+      });
     }
     colors[k * 3] = c.r;
     colors[k * 3 + 1] = c.g;
@@ -297,6 +307,26 @@ export function buildTemplateShirt(p: TemplateShirtParams): THREE.Group {
   mesh.receiveShadow = true;
   mesh.name = "TShirt";
   group.add(mesh);
+
+  if (style === "polo" && !showHeatmap) {
+    group.add(buildPoloDetails(out, n, (k) => !isSleeve(k), s, base));
+  }
+  if (!showHeatmap) {
+    group.add(
+      buildStyleOverlays({
+        style,
+        pos: out,
+        count: n,
+        sleeveS: (k) => (isSleeve(k) ? s.armS[near[k]] * sleeveK : -1),
+        sleeveSide: (k) => s.armSide[near[k]],
+        armTangent: (k) => new THREE.Vector3(s.armTan[near[k] * 3], s.armTan[near[k] * 3 + 1], s.armTan[near[k] * 3 + 2]),
+        base,
+        hullTop,
+        hemY,
+        sleeveLen: sleeveTarget,
+      }),
+    );
+  }
 
   // Extremidades reais da peça já vestida (para cotas de medida e recorte da roupa íntima)
   let hemMinX = Infinity;

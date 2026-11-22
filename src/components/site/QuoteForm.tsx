@@ -1,8 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { CheckCircle2, Loader2, Send } from "lucide-react";
 import { submitQuote, type QuoteFormState } from "@/app/(site)/actions";
+import { PrivacyConsent, TurnstileWidget } from "@/components/site/FormGuards";
+import { trackLead } from "@/components/site/Analytics";
 
 interface Props {
   productId?: string;
@@ -16,6 +18,13 @@ const initial: QuoteFormState = { status: "idle" };
 
 export function QuoteForm({ productId, productName, sizes = [], source = "site_contato", compact }: Props) {
   const [state, action, pending] = useActionState(submitQuote, initial);
+  const [captchaReset, setCaptchaReset] = useState(0);
+
+  // Token do Turnstile vale para um envio: gera outro quando o servidor recusa
+  useEffect(() => {
+    if (state.status === "error") setCaptchaReset((n) => n + 1);
+    if (state.status === "success") trackLead();
+  }, [state]);
 
   if (state.status === "success") {
     return (
@@ -75,6 +84,9 @@ export function QuoteForm({ productId, productName, sizes = [], source = "site_c
           placeholder={productName ? `Tenho interesse em "${productName}"...` : "Conte um pouco sobre o que você precisa"}
         />
       </div>
+
+      <PrivacyConsent id="q-consent" />
+      <TurnstileWidget resetKey={captchaReset} />
 
       {state.status === "error" && (
         <p className="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700 ring-1 ring-red-200">{state.message}</p>

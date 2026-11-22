@@ -162,6 +162,28 @@ export const getProductBySlug = cache(async (slug: string): Promise<Product | nu
   }
 });
 
+/** Vários produtos ativos de uma vez (uma única consulta), na mesma ordem dos slugs pedidos. */
+export async function getProductsBySlugs(slugs: string[]): Promise<Map<string, Product>> {
+  const unique = [...new Set(slugs.filter(Boolean))];
+  const fromDemo = () => new Map(DEMO_PRODUCTS.filter((p) => p.active && unique.includes(p.slug)).map((p) => [p.slug, p]));
+  if (unique.length === 0) return new Map();
+  if (!isSupabaseConfigured()) return fromDemo();
+  try {
+    const { data, error } = await createPublicClient()
+      .from("products")
+      .select(PRODUCT_SELECT)
+      .in("slug", unique)
+      .eq("active", true);
+    if (isSchemaMissingError(error)) return fromDemo();
+    return new Map((data ?? []).map((row) => {
+      const p = normalizeProduct(row);
+      return [p.slug, p];
+    }));
+  } catch {
+    return fromDemo();
+  }
+}
+
 export async function getRelatedProducts(product: Product, limit = 4): Promise<Product[]> {
   if (!isSupabaseConfigured()) {
     return DEMO_PRODUCTS.filter((p) => p.id !== product.id && p.category_id === product.category_id).slice(0, limit);

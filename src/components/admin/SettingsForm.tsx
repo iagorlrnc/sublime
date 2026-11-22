@@ -96,6 +96,36 @@ export function SettingsForm({ settings }: { settings: Settings }) {
         </div>
       </section>
 
+      <section className="card space-y-4 p-6">
+        <div>
+          <h2 className="text-lg font-extrabold">Recebimento via PIX</h2>
+          <p className="mt-1 text-sm text-slate-500">
+            Usado para gerar o QR Code e o “PIX copia e cola” do sinal nos orçamentos. O valor cai direto na sua conta, sem
+            intermediários.
+          </p>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <label className="label" htmlFor="s-pix-key">Chave PIX</label>
+            <input id="s-pix-key" name="pix_key" defaultValue={settings.pix_key ?? ""} className="input" placeholder="CNPJ, e-mail, +5563999999999 ou chave aleatória" />
+            <p className="hint">Telefone: use o formato +55 DDD número (ex.: +5563999999999).</p>
+          </div>
+          <div>
+            <label className="label" htmlFor="s-pix-name">Nome do recebedor</label>
+            <input id="s-pix-name" name="pix_name" maxLength={25} defaultValue={settings.pix_name ?? ""} className="input" placeholder="Como aparece no banco (até 25)" />
+          </div>
+          <div>
+            <label className="label" htmlFor="s-pix-city">Cidade do recebedor</label>
+            <input id="s-pix-city" name="pix_city" maxLength={15} defaultValue={settings.pix_city ?? ""} className="input" placeholder="PALMAS" />
+          </div>
+          <div>
+            <label className="label" htmlFor="s-pix-pct">Sinal padrão (%)</label>
+            <input id="s-pix-pct" name="pix_deposit_pct" type="number" min={1} max={100} defaultValue={settings.pix_deposit_pct ?? 50} className="input" />
+            <p className="hint">Percentual do total cobrado ao fechar o pedido (100 = valor integral).</p>
+          </div>
+        </div>
+      </section>
+
       <div className="flex justify-end">
         <SubmitButton className="btn-lg">Salvar configurações</SubmitButton>
       </div>

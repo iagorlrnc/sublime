@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { assertAdmin, assertStaff } from "@/lib/auth";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { validatePassword } from "@/lib/password";
 import type { ActionResult, Role } from "@/lib/types";
 
 const VALID_ROLES: Role[] = ["admin", "editor", "none"];
@@ -28,7 +29,8 @@ export async function createStaffUser(_prev: ActionResult | null, formData: Form
   const role = String(formData.get("role") ?? "editor") as Role;
 
   if (!email || !email.includes("@")) return { ok: false, error: "Informe um e-mail válido." };
-  if (password.length < 6) return { ok: false, error: "A senha deve ter no mínimo 6 caracteres." };
+  const passwordError = validatePassword(password, email);
+  if (passwordError) return { ok: false, error: passwordError };
   if (!VALID_ROLES.includes(role)) return { ok: false, error: "Papel inválido." };
 
   const { data, error } = await service.auth.admin.createUser({
@@ -117,8 +119,9 @@ export async function updateOwnProfile(_prev: ActionResult | null, formData: For
 }
 
 export async function updateOwnPassword(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  let session;
   try {
-    await assertStaff();
+    session = await assertStaff();
   } catch (e) {
     return { ok: false, error: (e as Error).message };
   }
@@ -126,7 +129,8 @@ export async function updateOwnPassword(_prev: ActionResult | null, formData: Fo
   const password = String(formData.get("password") ?? "");
   const confirm = String(formData.get("confirm") ?? "");
 
-  if (password.length < 6) return { ok: false, error: "A nova senha deve ter no mínimo 6 caracteres." };
+  const passwordError = validatePassword(password, session.email);
+  if (passwordError) return { ok: false, error: passwordError };
   if (password !== confirm) return { ok: false, error: "As senhas não conferem." };
 
   const supabase = await createClient();

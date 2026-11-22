@@ -16,16 +16,26 @@ function isAdminHost(host: string) {
   return hostname.startsWith("admin.");
 }
 
-function isVercelHost(host: string) {
+/**
+ * /admin por caminho só nos endereços *.vercel.app de PREVIEW (deploys de teste).
+ * Em produção o painel fica exclusivamente em admin.<domínio>.
+ * Para liberar mesmo assim (ex.: antes de configurar o DNS), defina ALLOW_ADMIN_PATH=true.
+ */
+function isVercelPreviewHost(host: string) {
   const hostname = host.split(":")[0].toLowerCase();
-  return hostname.endsWith(".vercel.app");
+  if (!hostname.endsWith(".vercel.app")) return false;
+  return process.env.ALLOW_ADMIN_PATH === "true" || process.env.VERCEL_ENV !== "production";
 }
 
 export async function proxy(request: NextRequest) {
   const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? "";
   const { pathname, search } = request.nextUrl;
+
+  // Relato de erros do navegador: mesma rota no site e no subdomínio do painel
+  if (pathname === "/api/erros") return NextResponse.next();
+
   const subdomainAdmin = isAdminHost(host);
-  const pathAdmin = !subdomainAdmin && isVercelHost(host) && (pathname === "/admin" || pathname.startsWith("/admin/"));
+  const pathAdmin = !subdomainAdmin && isVercelPreviewHost(host) && (pathname === "/admin" || pathname.startsWith("/admin/"));
 
   // -------------------------------------------------------------- SITE PÚBLICO
   if (!subdomainAdmin && !pathAdmin) {
@@ -84,15 +94,23 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user && !isPublicPath) {
+  // Verificação em duas etapas (TOTP): sessão só com senha (aal1) não entra no painel
+  let mfaPending = false;
+  if (user) {
+    const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    mfaPending = aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2";
+  }
+
+  if ((!user || mfaPending) && !isPublicPath) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = `${adminPrefix}/login`;
     loginUrl.search = "";
+    if (mfaPending) loginUrl.searchParams.set("mfa", "1");
     if (adminSubpath !== "/") loginUrl.searchParams.set("next", pathname);
     return NextResponse.redirect(loginUrl);
   }
 
-  if (user && adminSubpath === "/login") {
+  if (user && !mfaPending && adminSubpath === "/login") {
     const homeUrl = request.nextUrl.clone();
     homeUrl.pathname = adminPrefix || "/";
     homeUrl.search = "";

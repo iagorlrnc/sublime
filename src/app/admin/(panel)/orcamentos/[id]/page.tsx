@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Building2, Calendar, Download, FileText, Hash, IdCard, Mail, MapPin, Package, Phone, Ruler, User } from "lucide-react";
+import QRCode from "qrcode";
+import { PixCharge } from "@/components/admin/PixCharge";
 import { QuoteEditForm, QuoteItemsEditor } from "@/components/admin/QuoteComponents";
+import { getSettings } from "@/lib/data";
 import { PageHeader } from "@/components/admin/ui";
 import { WhatsAppIcon } from "@/components/icons";
 import { adminHref, getAdminPrefix } from "@/lib/admin-path";
-import { formatDocument, quoteItemsLabel, quoteItemsOf, quoteNumberOf } from "@/lib/quote";
+import { formatDocument, quoteItemsLabel, quoteItemsOf, quoteNumberOf, quoteTotals } from "@/lib/quote";
 import { createClient } from "@/lib/supabase/server";
 import type { QuoteRequest } from "@/lib/types";
 import { formatDate, formatPhone, whatsappLink } from "@/lib/utils";
@@ -25,6 +28,9 @@ export default async function QuoteDetailPage({ params }: { params: Params }) {
 
   const q = data as QuoteRequest;
   const items = quoteItemsOf(q);
+  const settings = await getSettings();
+  const payment = q.payment ?? null;
+  const qrDataUrl = payment ? await QRCode.toDataURL(payment.brcode, { margin: 1, width: 360, errorCorrectionLevel: "M" }) : null;
   const hasDetailedItems = Array.isArray(q.items) && q.items.length > 0;
   const number = quoteNumberOf(q);
   const prefs = q.preferences ?? {};
@@ -133,7 +139,21 @@ export default async function QuoteDetailPage({ params }: { params: Params }) {
           </section>
         </div>
 
-        <QuoteEditForm quote={q} />
+        <div className="space-y-6">
+          <PixCharge
+            quoteId={q.id}
+            quoteNumber={number}
+            customerName={q.name}
+            customerPhone={q.phone}
+            payment={payment}
+            qrDataUrl={qrDataUrl}
+            currentTotal={quoteTotals(items).subtotal}
+            defaultPercent={settings.pix_deposit_pct ?? 50}
+            pixConfigured={Boolean(settings.pix_key && settings.pix_name && settings.pix_city)}
+            settingsHref={adminHref(prefix, "/configuracoes")}
+          />
+          <QuoteEditForm quote={q} />
+        </div>
       </div>
     </div>
   );
