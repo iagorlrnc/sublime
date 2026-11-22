@@ -552,6 +552,11 @@ export function VirtualMannequinStudio({ product, whatsapp, storeName }: Props) 
                         <strong className="font-display text-base font-black text-brand-700">
                           {recommendation.size}
                         </strong>
+                        {recommendation.overallTone === "danger" && (
+                          <span className="mt-0.5 block text-xs font-semibold text-red-700">
+                            Maior opção disponível, mas ainda pode não servir bem nas suas medidas.
+                          </span>
+                        )}
                       </p>
                     </div>
                     {selectedSize !== recommendation.size && (
@@ -589,9 +594,12 @@ export function VirtualMannequinStudio({ product, whatsapp, storeName }: Props) 
                           {isRec && (
                             <span
                               title="Recomendado"
-                              className="absolute -top-2 -right-2 rounded-full bg-emerald-500 px-1.5 py-0.5 text-[9px] font-black text-white shadow"
+                              className={cn(
+                                "absolute -top-2 -right-2 rounded-full px-1.5 py-0.5 text-[9px] font-black text-white shadow",
+                                recommendation?.overallTone === "danger" ? "bg-amber-500" : "bg-emerald-500",
+                              )}
                             >
-                              IDEAL
+                              {recommendation?.overallTone === "danger" ? "MELHOR" : "IDEAL"}
                             </span>
                           )}
                         </button>
