@@ -499,10 +499,33 @@ export function evaluateFit(body: BodyMeasurements, product: Product, size: stri
 export function recommendBestSize(body: BodyMeasurements, product: Product): FitEvaluation | null {
   const sizes = product.sizes.length ? product.sizes : product.size_chart?.rows?.map((r) => r.size) ?? [];
   if (!sizes.length) return null;
+  const kids = isKidsProduct(product);
+  const chestEase = kids ? 8 : 10;
+  const waistEase = kids ? 10 : 14;
+  const idealLen = getIdealGarmentLength(body, kids);
+
+  // Custo contínuo (sem clamp): desempata quando todos os tamanhos saturam
+  // a pontuação (ex.: corpo maior que o maior tamanho → todos com score mínimo).
+  const rawCost = (ev: FitEvaluation): number => {
+    const g = ev.garment;
+    const circ = g.widthCm * 2;
+    const chestDiff = circ - body.chest - chestEase;
+    const waistDiff = circ * 0.98 - body.waist - waistEase;
+    const lenDiff = g.heightCm - idealLen;
+    const shDiff = g.shoulderCm - body.shoulders - 1;
+    const w = (d: number, tight: number, loose: number) => Math.abs(d) * (d < 0 ? tight : loose);
+    return w(chestDiff, 4.5, 3) + w(waistDiff, 2.5, 1.2) + w(lenDiff, 3.5, 2.2) + Math.abs(shDiff) * 1.8;
+  };
+
   let best: FitEvaluation | null = null;
+  let bestCost = Infinity;
   for (const s of sizes) {
     const ev = evaluateFit(body, product, s);
-    if (!best || ev.score > best.score) best = ev;
+    const cost = rawCost(ev);
+    if (!best || ev.score > best.score || (ev.score === best.score && cost < bestCost)) {
+      best = ev;
+      bestCost = cost;
+    }
   }
   return best;
 }
