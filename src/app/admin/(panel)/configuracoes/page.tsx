@@ -24,10 +24,11 @@ export default async function SettingsPage() {
   const company = session.company;
 
   const supabase = await createClient();
-  const [settings, products, users] = await Promise.all([
+  const [settings, products, users, photos] = await Promise.all([
     getCurrentSettings(),
     supabase.from("products").select("id", { count: "exact", head: true }),
     supabase.from("profiles").select("id", { count: "exact", head: true }).eq("company_id", company.id),
+    supabase.from("gallery_photos").select("id", { count: "exact", head: true }),
   ]);
   const plan = company.plan;
   const features = plan?.features ?? {};
@@ -35,11 +36,15 @@ export default async function SettingsPage() {
   const usage = [
     { label: "Produtos", used: products.count ?? 0, max: plan?.max_products ?? null },
     { label: "Usuários", used: users.count ?? 0, max: plan?.max_users ?? null },
+    ...(features.galeria !== false && plan?.max_gallery_photos !== 0
+      ? [{ label: "Fotos na galeria", used: photos.count ?? 0, max: plan?.max_gallery_photos ?? null }]
+      : []),
   ];
   const featureList = [
     { label: "Provador virtual 3D", on: features.provador_3d !== false },
     { label: "Cobrança PIX nos orçamentos", on: features.pix !== false },
     { label: "Google Analytics e Meta Pixel", on: features.analytics !== false },
+    { label: "Galeria de fotos", on: features.galeria !== false && plan?.max_gallery_photos !== 0 },
   ];
 
   return (
@@ -61,7 +66,7 @@ export default async function SettingsPage() {
             <ExternalLink className="h-4 w-4" /> {company.slug}.{ROOT_DOMAIN}
           </a>
         </div>
-        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {usage.map((u) => {
             const pct = u.max ? Math.min(100, Math.round((u.used / u.max) * 100)) : 0;
             return (

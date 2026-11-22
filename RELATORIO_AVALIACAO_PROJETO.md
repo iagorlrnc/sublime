@@ -396,6 +396,7 @@ O projeto deixou de ser o site de **uma** confecção e virou uma **plataforma m
 | **Painel da empresa** | Página "Configurações e plano" com subdomínio, logo, e-mail de avisos, IDs de marketing, PIX e consumo do plano; usuários limitados pelo plano; logo da empresa nos PDF/Word |
 | **Painel dev** | Visão geral (receita mensal das ativas, testes vencendo, empresas por plano), CRUD de empresas e planos, gestão de acessos (vínculo, papel, acesso dev, bloqueio, exclusão) |
 | **Landing + cadastro** | Página de vendas e cadastro com verificação do subdomínio em tempo real, anti-spam, aceite de termos e criação de empresa + administrador |
+| **Galeria de fotos por categorias** | Página `/galeria` no site (filtro, foto ampliada, orçamento pelo WhatsApp), gestão no painel e limites por plano aplicados pelo banco: Essencial 3 categorias/30 fotos, Profissional 10/200, Empresarial ilimitado (migração `20261125_galeria.sql`) |
 | **Qualidade** | 25 testes unitários + **`npm run test:sql`**, que roda o banco real em memória (PGlite): instalação nova, migração de banco antigo sem perda de dados e 58 verificações (isolamento entre empresas, limites, storage e contador) — tudo no CI |
 
 ### 11.3 Valor da versão SaaS

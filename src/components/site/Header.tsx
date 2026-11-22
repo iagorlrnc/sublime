@@ -9,7 +9,7 @@ import { WhatsAppIcon } from "@/components/icons";
 import { QuoteCartButton } from "@/components/site/QuoteCartWidgets";
 import { cn } from "@/lib/utils";
 
-const NAV = [
+const BASE_NAV = [
   { href: "/", label: "Início" },
   { href: "/produtos", label: "Produtos" },
   { href: "/categorias", label: "Categorias" },
@@ -21,11 +21,16 @@ export function Header({
   whatsappUrl,
   phone,
   brand,
+  showGallery = false,
 }: {
   whatsappUrl: string;
   phone?: string | null;
   brand: { name: string; logoUrl?: string | null; subtitle?: string | null; tagline?: string | null };
+  showGallery?: boolean;
 }) {
+  const NAV = showGallery
+    ? [...BASE_NAV.slice(0, 3), { href: "/galeria", label: "Galeria" }, ...BASE_NAV.slice(3)]
+    : BASE_NAV;
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);

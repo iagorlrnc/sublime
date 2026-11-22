@@ -5,7 +5,9 @@ import { PLATFORM_NAME } from "@/lib/tenant";
 export function initialsOf(name: string) {
   const words = name.trim().split(/\s+/).filter(Boolean);
   if (!words.length) return "?";
-  if (/^\d+$/.test(words[0])) return words[0].slice(0, 3);
+  // Nome começando com número ("63 Uniformes", "63Uniformes") usa o número
+  const digits = words[0].match(/^\d+/)?.[0];
+  if (digits) return digits.slice(0, 3);
   return words
     .slice(0, 2)
     .map((w) => w[0])
@@ -41,7 +43,7 @@ export function Logo({
         </span>
       )}
       <span className="flex min-w-0 flex-col leading-none">
-        <span className={cn("truncate font-display text-xl font-black tracking-tight uppercase italic", light ? "text-white" : "text-brand-700")}>
+        <span className={cn("block max-w-[10rem] truncate font-display text-xl font-black tracking-tight uppercase italic sm:max-w-[14rem] lg:max-w-[11rem] xl:max-w-[16rem]", light ? "text-white" : "text-brand-700")}>
           {name}
         </span>
         {subtitle && (

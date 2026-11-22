@@ -7,6 +7,7 @@ export interface PlanFeatures {
   provador_3d?: boolean;
   pix?: boolean;
   analytics?: boolean;
+  galeria?: boolean;
 }
 
 export interface Plan {
@@ -17,6 +18,9 @@ export interface Plan {
   price_monthly: number;
   max_products: number | null;
   max_users: number | null;
+  /** null = ilimitado; 0 = sem galeria */
+  max_gallery_categories: number | null;
+  max_gallery_photos: number | null;
   features: PlanFeatures;
   highlighted: boolean;
   active: boolean;
@@ -185,6 +189,24 @@ export interface QuoteRequest {
   preferences?: QuotePreferences | null;
   /** Cobrança PIX gerada pelo painel (sinal ou valor total) */
   payment?: QuotePayment | null;
+}
+
+export interface GalleryCategory {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  sort_order: number;
+  active: boolean;
+}
+
+export interface GalleryPhoto {
+  id: string;
+  category_id: string;
+  image_url: string;
+  caption: string | null;
+  sort_order: number;
+  active: boolean;
 }
 
 export interface Banner {

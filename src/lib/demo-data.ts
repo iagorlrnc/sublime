@@ -1,4 +1,4 @@
-import type { Banner, Category, Faq, Plan, Product, PublicCompany, QuoteRequest, Settings, SizeChart, Testimonial } from "./types";
+import type { Banner, Category, Faq, GalleryCategory, GalleryPhoto, Plan, Product, PublicCompany, QuoteRequest, Settings, SizeChart, Testimonial } from "./types";
 
 /**
  * Dados de demonstração usados quando o Supabase ainda não foi configurado.
@@ -307,9 +307,9 @@ export const DEMO_FAQS: Faq[] = [
 
 /** Planos padrão (iguais aos do schema.sql), usados sem Supabase. */
 export const DEMO_PLANS: Plan[] = [
-  { id: "plan-essencial", slug: "essencial", name: "Essencial", description: "Catálogo online com orçamento em PDF e PIX", price_monthly: 79, max_products: 30, max_users: 2, features: { provador_3d: false, pix: true, analytics: false }, highlighted: false, active: true, sort_order: 1 },
-  { id: "plan-profissional", slug: "profissional", name: "Profissional", description: "Tudo do Essencial + provador virtual 3D e marketing", price_monthly: 149, max_products: 150, max_users: 5, features: { provador_3d: true, pix: true, analytics: true }, highlighted: true, active: true, sort_order: 2 },
-  { id: "plan-empresarial", slug: "empresarial", name: "Empresarial", description: "Produtos e usuários ilimitados para operações maiores", price_monthly: 299, max_products: null, max_users: null, features: { provador_3d: true, pix: true, analytics: true }, highlighted: false, active: true, sort_order: 3 },
+  { id: "plan-essencial", slug: "essencial", name: "Essencial", description: "Catálogo online com orçamento em PDF e PIX", price_monthly: 79, max_products: 30, max_users: 2, max_gallery_categories: 3, max_gallery_photos: 30, features: { provador_3d: false, pix: true, analytics: false, galeria: true }, highlighted: false, active: true, sort_order: 1 },
+  { id: "plan-profissional", slug: "profissional", name: "Profissional", description: "Tudo do Essencial + provador virtual 3D e marketing", price_monthly: 149, max_products: 150, max_users: 5, max_gallery_categories: 10, max_gallery_photos: 200, features: { provador_3d: true, pix: true, analytics: true, galeria: true }, highlighted: true, active: true, sort_order: 2 },
+  { id: "plan-empresarial", slug: "empresarial", name: "Empresarial", description: "Produtos e usuários ilimitados para operações maiores", price_monthly: 299, max_products: null, max_users: null, max_gallery_categories: null, max_gallery_photos: null, features: { provador_3d: true, pix: true, analytics: true, galeria: true }, highlighted: false, active: true, sort_order: 3 },
 ];
 
 /** Empresa de demonstração (site em 63uniformes.<domínio>). */
@@ -318,8 +318,20 @@ export const DEMO_COMPANY: PublicCompany = {
   name: "63 Uniformes",
   slug: "63uniformes",
   is_live: true,
-  features: { provador_3d: true, pix: true, analytics: true },
+  features: { provador_3d: true, pix: true, analytics: true, galeria: true },
 };
+
+/** Galeria de demonstração (fotos já existentes em /public/images). */
+export const DEMO_GALLERY_CATEGORIES: GalleryCategory[] = [
+  { id: "g1", name: "Camisetas personalizadas", slug: "camisetas-personalizadas", description: "Peças entregues para empresas, eventos e igrejas.", sort_order: 1, active: true },
+  { id: "g2", name: "Uniformes profissionais", slug: "uniformes-profissionais", description: "Polos e camisas bordadas para equipes.", sort_order: 2, active: true },
+];
+
+export const DEMO_GALLERY_PHOTOS: GalleryPhoto[] = [
+  { id: "p1", category_id: "g1", image_url: "/images/camiseta-personalizada.png", caption: "Camiseta personalizada em algodão", sort_order: 1, active: true },
+  { id: "p2", category_id: "g1", image_url: "/images/hero.jpg", caption: "Equipe com os uniformes do evento", sort_order: 2, active: true },
+  { id: "p3", category_id: "g2", image_url: "/images/polo-empresarial.png", caption: "Polo empresarial com bordado", sort_order: 1, active: true },
+];
 
 export const DEMO_SETTINGS: Settings = {
   company_id: "00000000-0000-4000-8000-0000000000c1",

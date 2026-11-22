@@ -11,10 +11,12 @@ export function Footer({
   settings,
   categories,
   analyticsEnabled = false,
+  showGallery = false,
 }: {
   settings: Settings;
   categories: Category[];
   analyticsEnabled?: boolean;
+  showGallery?: boolean;
 }) {
   const year = new Date().getFullYear();
   return (
@@ -69,6 +71,9 @@ export function Footer({
             <li><Link href="/produtos" className="transition hover:text-white">Catálogo de produtos</Link></li>
             <li><Link href="/sobre" className="transition hover:text-white">Sobre a {settings.store_name}</Link></li>
             <li><Link href="/contato" className="transition hover:text-white">Solicitar orçamento</Link></li>
+            {showGallery && (
+              <li><Link href="/galeria" className="transition hover:text-white">Galeria de fotos</Link></li>
+            )}
             <li><Link href="/perguntas-frequentes" className="transition hover:text-white">Perguntas frequentes</Link></li>
             <li><Link href="/privacidade" className="transition hover:text-white">Política de privacidade</Link></li>
             <li><CookiePreferencesButton enabled={analyticsEnabled} className="transition hover:text-white" /></li>

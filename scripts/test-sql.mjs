@@ -18,6 +18,7 @@ const FILES = {
   "./20261122_orcamento_varios_itens.sql": "supabase/migrations/20261122_orcamento_varios_itens.sql",
   "./20261123_seguranca_pix.sql": "supabase/migrations/20261123_seguranca_pix.sql",
   "./20261124_multiempresa.sql": "supabase/migrations/20261124_multiempresa.sql",
+  "./20261125_galeria.sql": "supabase/migrations/20261125_galeria.sql",
 };
 const read = (f) => readFileSync(FILES[f], "utf8").replace(/notify pgrst[^;]*;/g, "").replace(/create extension if not exists "pgcrypto";/g, "");
 
@@ -141,6 +142,28 @@ async function rlsSuite(db, label) {
   console.log("  ✓ upload na pasta da própria empresa");
   await expectError(() => asUser(db, U2, `insert into storage.objects (bucket_id, name) values ('media', $1)`, [`${c1}/produtos/a.jpg`]), "upload na pasta de outra empresa");
 
+  // galeria: limites do plano Essencial (3 categorias, 30 fotos) e isolamento
+  const g = [];
+  for (let i = 0; i < 3; i++) {
+    g.push((await asUser(db, U2, `insert into public.gallery_categories (name, slug) values ($1, $2) returning id`, [`Cat ${i}`, `cat-${i}`])).rows[0].id);
+  }
+  console.log("  ✓ 3 categorias de galeria no plano Essencial");
+  await expectError(() => asUser(db, U2, `insert into public.gallery_categories (name, slug) values ('Cat 4', 'cat-4')`), "4ª categoria de galeria no Essencial (limite 3)");
+  const c1cat = (await asUser(db, U1, `insert into public.gallery_categories (name, slug) values ('Eventos', 'eventos') returning id`)).rows[0].id;
+  await expectError(() => asUser(db, U2, `insert into public.gallery_photos (category_id, image_url) values ($1, '/y.jpg')`, [c1cat]), "foto em categoria de outra empresa");
+  for (let i = 0; i < 30; i++) {
+    await asUser(db, U2, `insert into public.gallery_photos (category_id, image_url) values ($1, $2)`, [g[i % 3], `/f${i}.jpg`]);
+  }
+  console.log("  ✓ 30 fotos na galeria");
+  await expectError(() => asUser(db, U2, `insert into public.gallery_photos (category_id, image_url) values ($1, '/x.jpg')`, [g[0]]), "31ª foto no Essencial (limite 30)");
+  const seen = await asUser(db, U1, `select count(*)::int n from public.gallery_photos where company_id = $1`, [c2]);
+  check(seen.rows[0].n === 0, "empresa 1 não vê as fotos da empresa 2");
+  const pubG = await asAnon(db, `select count(*)::int n from public.gallery_photos where company_id = $1`, [c2]);
+  check(pubG.rows[0].n === 30, "visitante vê as fotos ativas da empresa no ar");
+  await db.query(`update public.plans set max_gallery_photos = 0, max_gallery_categories = 0 where slug = 'profissional'`);
+  await expectError(() => asUser(db, U1, `insert into public.gallery_photos (category_id, image_url) values ($1, '/z.jpg')`, [c1cat]), "galeria em plano sem galeria (limite 0)");
+  await db.query(`update public.plans set max_gallery_photos = 200, max_gallery_categories = 10 where slug = 'profissional'`);
+
   // visualizações
   await asAnon(db, `select public.increment_product_view($1, (select slug from public.products where company_id = $1 and active order by slug limit 1))`, [c1]);
   await asAnon(db, `select public.increment_product_view($1, (select slug from public.products where company_id = $1 and active order by slug limit 1))`, [c1]);
@@ -186,6 +209,11 @@ async function rlsSuite(db, label) {
   console.log("  ✓ migração 20261124");
   await db.exec(read("./20261124_multiempresa.sql"));
   console.log("  ✓ migração 20261124 rodada de novo sem erro");
+  await db.exec(read("./20261125_galeria.sql"));
+  await db.exec(read("./20261125_galeria.sql"));
+  console.log("  ✓ migração 20261125 (galeria), 2x");
+  const lim = (await db.query(`select slug, max_gallery_categories c, max_gallery_photos f from public.plans order by sort_order`)).rows;
+  check(lim[0].c === 3 && lim[0].f === 30 && lim[1].f === 200 && lim[2].f === null, "limites padrão da galeria nos planos existentes");
   const after = (await db.query(`select (select count(*)::int from public.products) p, (select count(*)::int from public.quote_requests) q, (select count(*)::int from public.faqs) f`)).rows[0];
   check(JSON.stringify(before) === JSON.stringify(after), `nenhum dado perdido (${after.p} produtos, ${after.q} orçamentos, ${after.f} FAQs)`);
   const co = (await db.query(`select c.slug, c.status, p.slug plan, (select count(*)::int from public.products where company_id = c.id) prods, (select role from public.profiles where id = '${U1}') role, (select company_id = c.id from public.profiles where id = '${U1}') linked, (select store_name from public.settings where company_id = c.id) store from public.companies c join public.plans p on p.id = c.plan_id`)).rows;

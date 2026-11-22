@@ -23,11 +23,13 @@ O roteamento por host fica em [`src/proxy.ts`](src/proxy.ts) e [`src/lib/tenant.
 - Página inicial (hero com imagem própria ou banners, categorias, destaques, depoimentos, FAQ), catálogo com filtros e busca, página de produto com cores, tamanhos e tabela de medidas.
 - **Carrinho de orçamento** por grade de tamanhos → PDF e Word no modelo da empresa (com o logo dela), WhatsApp e aviso por e-mail.
 - **Provador virtual 3D** com recomendação de tamanho, na cor escolhida e com acabamento por tipo de peça (recurso do plano).
+- **Galeria de fotos por categorias** (`/galeria`): filtro por categoria, foto ampliada com navegação por teclado e botão de orçamento. Só aparece no menu quando há fotos.
 - LGPD (política de privacidade, aceite obrigatório, cookies de marketing só com consentimento), anti-spam, JSON-LD, sitemap e robots por site.
 - Empresa suspensa, cancelada ou com teste vencido: o site sai do ar automaticamente.
 
 ### Painel da empresa (`app.*`)
 - Dashboard, produtos (upload de fotos, tabela de medidas visual), categorias, tabelas de medidas, banners, depoimentos e FAQ.
+- **Galeria de fotos**: categorias, envio de várias fotos de uma vez, legenda, ordem, visibilidade e troca de categoria, com o consumo do plano à vista.
 - Orçamentos com funil de status, preços por item, PDF/Word, CSV e **cobrança PIX** (BR Code do Banco Central, sem gateway).
 - **Configurações e plano**: subdomínio, logo, imagem de destaque, contatos, e-mail de avisos, GA4/Meta Pixel, PIX e consumo do plano.
 - Usuários (até o limite do plano), papéis admin/editor, **2FA (TOTP)** e política de senha forte.
@@ -35,7 +37,7 @@ O roteamento por host fica em [`src/proxy.ts`](src/proxy.ts) e [`src/lib/tenant.
 ### Painel dev (`dev.*`)
 - **Visão geral**: receita mensal das assinaturas ativas, testes em andamento e vencendo, empresas por plano.
 - **Empresas**: criar (com administrador), editar nome/subdomínio/plano/status/fim do teste, anotações, equipe, uso e exclusão.
-- **Planos**: preço, limites de produtos e usuários, recursos (provador 3D, PIX, analytics), destaque e ativação.
+- **Planos**: preço, limites de produtos, usuários e **galeria (categorias e fotos)**, recursos (provador 3D, PIX, analytics, galeria), destaque e ativação.
 - **Acessos**: todos os usuários, vínculo com empresa e papel, acesso dev, bloqueio e exclusão.
 
 ### Landing page e cadastro
@@ -57,6 +59,7 @@ npm install
 ### 2. Banco (Supabase)
 1. Crie um projeto em [supabase.com](https://supabase.com).
 2. **Instalação nova:** no SQL Editor, rode [`supabase/schema.sql`](supabase/schema.sql) e, se quiser a empresa de demonstração "63 Uniformes", [`supabase/seed.sql`](supabase/seed.sql).
+   **Banco que já usa o SaaS:** rode a [`20261125_galeria.sql`](supabase/migrations/20261125_galeria.sql) para ativar a galeria de fotos.
    **Banco da versão de empresa única:** rode as migrações de [`supabase/migrations`](supabase/migrations) em ordem de data. A `20261124_multiempresa.sql` transforma os dados existentes na primeira empresa (`63uniformes`) sem apagar nada.
 3. Copie `.env.example` para `.env.local` e preencha as chaves (inclusive `SUPABASE_SERVICE_ROLE_KEY`, obrigatória no SaaS).
 4. Em **Authentication > URL Configuration > Redirect URLs**, adicione `http://app.localhost:3000/auth/confirm` (e `https://app.dominio.com.br/auth/confirm` em produção).

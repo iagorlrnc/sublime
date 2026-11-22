@@ -240,5 +240,23 @@ select * from (values
 ) as v(question, answer, sort_order, active)
 where not exists (select 1 from public.faqs f where f.question = v.question and f.company_id = public.default_company_id());
 
+-- ---------------------------------------------------------------------
+-- GALERIA DE FOTOS
+-- ---------------------------------------------------------------------
+insert into public.gallery_categories (name, slug, description, sort_order) values
+  ('Camisetas personalizadas', 'camisetas-personalizadas', 'Peças entregues para empresas, eventos e igrejas.', 1),
+  ('Uniformes profissionais', 'uniformes-profissionais', 'Polos e camisas bordadas para equipes.', 2)
+on conflict (company_id, slug) do nothing;
+
+insert into public.gallery_photos (category_id, image_url, caption, sort_order)
+select c.id, v.url, v.caption, v.ord
+from (values
+  ('camisetas-personalizadas', '/images/camiseta-personalizada.png', 'Camiseta personalizada em algodão', 1),
+  ('camisetas-personalizadas', '/images/hero.jpg', 'Equipe com os uniformes do evento', 2),
+  ('uniformes-profissionais', '/images/polo-empresarial.png', 'Polo empresarial com bordado', 1)
+) as v(cat, url, caption, ord)
+join public.gallery_categories c on c.slug = v.cat and c.company_id = public.default_company_id()
+where not exists (select 1 from public.gallery_photos g where g.image_url = v.url and g.company_id = public.default_company_id());
+
 -- Completa o que faltar (não duplica: só insere quando a empresa ainda não tem)
 select public.setup_company(public.default_company_id(), '63 Uniformes');

@@ -127,11 +127,15 @@ export async function savePlanAction(_prev: ActionResult | null, fd: FormData): 
   };
   const maxProducts = limit("max_products");
   const maxUsers = limit("max_users");
+  const maxGalleryCategories = limit("max_gallery_categories");
+  const maxGalleryPhotos = limit("max_gallery_photos");
 
   if (name.length < 2) return { ok: false, error: "Informe o nome do plano." };
   if (!/^[a-z0-9-]{2,40}$/.test(slug)) return { ok: false, error: "Identificador inválido (letras minúsculas, números e hífen)." };
   if (!Number.isFinite(price) || price < 0) return { ok: false, error: "Preço inválido." };
   if (Number.isNaN(maxProducts) || Number.isNaN(maxUsers) || maxUsers === 0) return { ok: false, error: "Limites inválidos." };
+  if (Number.isNaN(maxGalleryCategories) || Number.isNaN(maxGalleryPhotos)) return { ok: false, error: "Limites da galeria inválidos." };
+  const galeria = fd.get("galeria") === "on";
 
   const row = {
     name,
@@ -140,10 +144,14 @@ export async function savePlanAction(_prev: ActionResult | null, fd: FormData): 
     price_monthly: Math.round(price * 100) / 100,
     max_products: maxProducts,
     max_users: maxUsers,
+    // Galeria desligada = limite 0 (o banco bloqueia novas categorias e fotos)
+    max_gallery_categories: galeria ? maxGalleryCategories : 0,
+    max_gallery_photos: galeria ? maxGalleryPhotos : 0,
     features: {
       provador_3d: fd.get("provador_3d") === "on",
       pix: fd.get("pix") === "on",
       analytics: fd.get("analytics") === "on",
+      galeria,
     },
     highlighted: fd.get("highlighted") === "on",
     active: fd.get("active") === "on",

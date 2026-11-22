@@ -253,6 +253,13 @@ export default async function LandingPage() {
                   "Site com subdomínio próprio",
                   ...(p.features.pix !== false ? ["Cobrança do sinal via PIX"] : []),
                   ...(p.features.provador_3d !== false ? ["Provador virtual 3D"] : []),
+                  ...(p.features.galeria !== false && p.max_gallery_photos !== 0
+                    ? [
+                        p.max_gallery_photos === null
+                          ? "Galeria de fotos ilimitada"
+                          : `Galeria com até ${p.max_gallery_photos} fotos${p.max_gallery_categories ? ` em ${p.max_gallery_categories} categorias` : ""}`,
+                      ]
+                    : []),
                   ...(p.features.analytics !== false ? ["Google Analytics e Meta Pixel"] : []),
                 ];
                 return (

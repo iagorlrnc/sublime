@@ -49,6 +49,8 @@ export default async function SiteLayout({ children, params }: { children: React
   if (!company.is_live) return <SiteOffline name={company.name} />;
 
   const [settings, categories] = await Promise.all([getSettings(company.id), getCategories(company.id)]);
+  // Aba "Galeria": aparece sempre que o plano da empresa inclui a galeria
+  const showGallery = company.features.galeria !== false;
   const wa = whatsappLink(settings.whatsapp, `Olá, ${settings.store_name}! Gostaria de solicitar um orçamento.`);
   const analytics = company.features.analytics !== false;
   const gaId = analytics ? validGaId(settings.ga_id) : undefined;
@@ -61,9 +63,10 @@ export default async function SiteLayout({ children, params }: { children: React
           whatsappUrl={wa}
           phone={settings.phone}
           brand={{ name: settings.store_name, logoUrl: settings.logo_url, subtitle: settings.city, tagline: settings.tagline }}
+          showGallery={showGallery}
         />
         <main className="flex-1">{children}</main>
-        <Footer settings={settings} categories={categories} analyticsEnabled={Boolean(gaId || pixelId)} />
+        <Footer settings={settings} categories={categories} analyticsEnabled={Boolean(gaId || pixelId)} showGallery={showGallery} />
         <WhatsAppFloat href={wa} />
         <QuoteAddedToast />
         <Analytics gaId={gaId} pixelId={pixelId} />

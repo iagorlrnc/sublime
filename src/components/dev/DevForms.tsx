@@ -181,7 +181,7 @@ export function PlanForm({ plan }: { plan?: Plan }) {
   const [state, action] = useActionState<ActionResult | null, FormData>(savePlanAction, null);
   const [pending, start] = useTransition();
   const [delError, setDelError] = useState<string | null>(null);
-  const f = plan?.features ?? { provador_3d: true, pix: true, analytics: true };
+  const f = plan?.features ?? { provador_3d: true, pix: true, analytics: true, galeria: true };
   return (
     <form action={action} className="card space-y-4 p-5">
       {plan && <input type="hidden" name="id" value={plan.id} />}
@@ -211,12 +211,21 @@ export function PlanForm({ plan }: { plan?: Plan }) {
           <label className="label">Máx. usuários</label>
           <input name="max_users" type="number" min={1} defaultValue={plan?.max_users ?? ""} placeholder="ilimitado" className="input" />
         </div>
+        <div>
+          <label className="label">Galeria: máx. categorias</label>
+          <input name="max_gallery_categories" type="number" min={0} defaultValue={plan?.max_gallery_categories ?? ""} placeholder="ilimitado" className="input" />
+        </div>
+        <div>
+          <label className="label">Galeria: máx. fotos</label>
+          <input name="max_gallery_photos" type="number" min={0} defaultValue={plan?.max_gallery_photos ?? ""} placeholder="ilimitado" className="input" />
+        </div>
       </div>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-700">
         {[
           ["provador_3d", "Provador 3D", f.provador_3d !== false],
           ["pix", "PIX nos orçamentos", f.pix !== false],
           ["analytics", "Analytics/Pixel", f.analytics !== false],
+          ["galeria", "Galeria de fotos", f.galeria !== false && plan?.max_gallery_photos !== 0],
           ["highlighted", "Destaque na landing", plan?.highlighted ?? false],
           ["active", "Ativo (aparece no cadastro)", plan?.active ?? true],
         ].map(([name, label, checked]) => (

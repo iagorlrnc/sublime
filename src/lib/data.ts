@@ -5,13 +5,15 @@ import {
   DEMO_CATEGORIES,
   DEMO_COMPANY,
   DEMO_FAQS,
+  DEMO_GALLERY_CATEGORIES,
+  DEMO_GALLERY_PHOTOS,
   DEMO_PLANS,
   DEMO_PRODUCTS,
   DEMO_QUOTES,
   DEMO_SETTINGS,
   DEMO_TESTIMONIALS,
 } from "./demo-data";
-import type { Banner, Category, Faq, Plan, Product, PublicCompany, QuoteRequest, Settings, Testimonial } from "./types";
+import type { Banner, Category, Faq, GalleryCategory, GalleryPhoto, Plan, Product, PublicCompany, QuoteRequest, Settings, Testimonial } from "./types";
 
 /**
  * Camada de dados dos sites públicos (uma empresa por subdomínio).
@@ -315,6 +317,31 @@ export async function getFaqs(companyId: string): Promise<Faq[]> {
     return DEMO_FAQS;
   }
 }
+
+export interface GalleryCategoryWithPhotos extends GalleryCategory {
+  photos: GalleryPhoto[];
+}
+
+/** Galeria do site: categorias ativas com as fotos ativas (categorias sem foto ficam de fora). */
+export const getGallery = cache(async (companyId: string): Promise<GalleryCategoryWithPhotos[]> => {
+  const demo = () =>
+    DEMO_GALLERY_CATEGORIES.map((c) => ({ ...c, photos: DEMO_GALLERY_PHOTOS.filter((p) => p.category_id === c.id) }));
+  if (!isSupabaseConfigured() || isDemo(companyId)) return demo();
+  try {
+    const supabase = createPublicClient();
+    const [cats, photos] = await Promise.all([
+      supabase.from("gallery_categories").select("*").eq("company_id", companyId).eq("active", true).order("sort_order").order("name"),
+      supabase.from("gallery_photos").select("*").eq("company_id", companyId).eq("active", true).order("sort_order").order("created_at"),
+    ]);
+    if (isSchemaMissingError(cats.error) || isSchemaMissingError(photos.error)) return [];
+    const list = (photos.data ?? []) as GalleryPhoto[];
+    return ((cats.data ?? []) as GalleryCategory[])
+      .map((c) => ({ ...c, photos: list.filter((p) => p.category_id === c.id) }))
+      .filter((c) => c.photos.length > 0);
+  } catch {
+    return [];
+  }
+});
 
 export async function getAllProductSlugs(companyId: string): Promise<string[]> {
   if (!isSupabaseConfigured() || isDemo(companyId)) return DEMO_PRODUCTS.map((p) => p.slug);
