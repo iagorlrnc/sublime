@@ -10,10 +10,14 @@ export const dynamic = "force-dynamic";
 
 export default async function UsersPage() {
   const session = await requireStaff();
-  if (!session.isAdmin) redirect(adminHref(await getAdminPrefix(), "/"));
+  if (!session.isAdmin || !session.company) redirect(adminHref(await getAdminPrefix(), "/"));
 
   const supabase = await createClient();
-  const { data } = await supabase.from("profiles").select("*").order("created_at", { ascending: false });
+  const { data } = await supabase
+    .from("profiles")
+    .select("*")
+    .eq("company_id", session.company.id)
+    .order("created_at", { ascending: false });
 
   return (
     <div>

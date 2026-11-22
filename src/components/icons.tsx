@@ -36,9 +36,6 @@ export function ShirtIllustration({ color = "#1D1FD8", className }: { color?: st
         strokeLinejoin="round"
       />
       <path d="M70 30 C 74 44, 86 52, 100 52 C 114 52, 126 44, 130 30" fill="none" stroke={isLight ? "#cbd5e1" : "rgba(255,255,255,0.35)"} strokeWidth={3} />
-      <text x="100" y="120" textAnchor="middle" fontFamily="var(--font-montserrat), Arial Black, sans-serif" fontWeight={900} fontStyle="italic" fontSize={34} fill={isLight ? "#1D1FD8" : "rgba(255,255,255,0.9)"}>
-        63
-      </text>
     </svg>
   );
 }

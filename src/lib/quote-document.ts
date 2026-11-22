@@ -33,6 +33,32 @@ function hex(h: string): RGB {
 
 /* ------------------------------------------------------------------ LOGO */
 
+/** PNG 1x1 transparente (substitui o logo do modelo quando a empresa não enviou um logo PNG). */
+const TRANSPARENT_PNG = Uint8Array.from(
+  atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="),
+  (c) => c.charCodeAt(0),
+);
+
+const isPng = (b: Uint8Array) => b.length > 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47;
+const isJpg = (b: Uint8Array) => b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
+
+/**
+ * Baixa o logo da empresa (PNG ou JPG) para usar no PDF/Word. Funciona no navegador e no servidor.
+ * Caminhos relativos (/images/...) precisam de `origin` no servidor.
+ */
+export async function loadLogo(url: string | null | undefined, origin?: string): Promise<Uint8Array | null> {
+  if (!url) return null;
+  try {
+    const full = /^https?:\/\//.test(url) ? url : origin ? new URL(url, origin).toString() : url;
+    const res = await fetch(full);
+    if (!res.ok) return null;
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    return isPng(bytes) || isJpg(bytes) ? bytes : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Extrai a imagem do logo embutida no modelo .docx. */
 export async function extractTemplateLogo(template: ArrayBuffer | Uint8Array): Promise<Uint8Array | null> {
   const zip = await JSZip.loadAsync(template);
@@ -532,8 +558,17 @@ function removeParagraphContaining(xml: string, text: string) {
 }
 
 /** Preenche o modelo Word (public/docs) com os dados do orçamento. */
-export async function fillQuoteDocx(template: ArrayBuffer | Uint8Array, data: QuoteDocumentData): Promise<Uint8Array> {
+export async function fillQuoteDocx(
+  template: ArrayBuffer | Uint8Array,
+  data: QuoteDocumentData,
+  logo?: Uint8Array | null,
+): Promise<Uint8Array> {
   const zip = await JSZip.loadAsync(template);
+
+  // Logo: o modelo traz uma imagem PNG; troca pelo logo da empresa (PNG) ou deixa em branco
+  const media = zip.file(/^word\/media\/.+\.png$/i)[0];
+  if (media) zip.file(media.name, logo && isPng(logo) ? logo : TRANSPARENT_PNG);
+
   const docFile = zip.file("word/document.xml");
   if (!docFile) throw new Error("Modelo de orçamento inválido (word/document.xml ausente).");
   let xml = await docFile.async("string");

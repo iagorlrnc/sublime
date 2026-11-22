@@ -4,19 +4,19 @@ import Link from "next/link";
 import Script from "next/script";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { validGaId, validPixelId } from "@/lib/analytics-ids";
 
 /**
- * Google Analytics 4 + Meta Pixel, carregados SOMENTE após o consentimento do visitante (LGPD).
- * Configure NEXT_PUBLIC_GA_ID (G-XXXX) e/ou NEXT_PUBLIC_META_PIXEL_ID. Sem nenhum dos dois,
- * nem o aviso de cookies aparece.
+ * Google Analytics 4 + Meta Pixel carregados SOMENTE após o consentimento do visitante (LGPD).
+ * Nos sites das empresas, os IDs vêm das configurações de cada empresa (recurso do plano);
+ * na landing da plataforma, de NEXT_PUBLIC_GA_ID / NEXT_PUBLIC_META_PIXEL_ID.
+ * Sem nenhum ID, nem o aviso de cookies aparece.
  */
 
 // Só aceita IDs no formato esperado (vão dentro de scripts inline)
-const GA_ID = /^G-[A-Z0-9]+$/i.test(process.env.NEXT_PUBLIC_GA_ID ?? "") ? process.env.NEXT_PUBLIC_GA_ID : undefined;
-const PIXEL_ID = /^\d+$/.test(process.env.NEXT_PUBLIC_META_PIXEL_ID ?? "") ? process.env.NEXT_PUBLIC_META_PIXEL_ID : undefined;
-const ENABLED = Boolean(GA_ID || PIXEL_ID);
-const STORAGE_KEY = "63u-cookie-consent";
-const OPEN_EVENT = "63u:open-cookie-preferences";
+// Consentimento por site (cada subdomínio tem o próprio armazenamento)
+const STORAGE_KEY = "cookie-consent";
+const OPEN_EVENT = "app:open-cookie-preferences";
 
 type Consent = "granted" | "denied" | null;
 
@@ -50,7 +50,10 @@ export function trackLead(params: { value?: number; items?: number } = {}) {
   window.fbq?.("track", "Lead", params.value ? { currency: "BRL", value: params.value } : undefined);
 }
 
-export function Analytics() {
+export function Analytics({ gaId, pixelId }: { gaId?: string | null; pixelId?: string | null }) {
+  const GA_ID = validGaId(gaId);
+  const PIXEL_ID = validPixelId(pixelId);
+  const ENABLED = Boolean(GA_ID || PIXEL_ID);
   const [consent, setConsent] = useState<Consent>(null);
   const [showBanner, setShowBanner] = useState(false);
   const pathname = usePathname();
@@ -64,7 +67,7 @@ export function Analytics() {
     const open = () => setShowBanner(true);
     window.addEventListener(OPEN_EVENT, open);
     return () => window.removeEventListener(OPEN_EVENT, open);
-  }, []);
+  }, [ENABLED]);
 
   // Meta Pixel: PageView nas navegações do lado do cliente (o GA4 já mede pelo histórico)
   useEffect(() => {
@@ -133,8 +136,8 @@ export function Analytics() {
 }
 
 /** Link do rodapé para reabrir o aviso de cookies. */
-export function CookiePreferencesButton({ className }: { className?: string }) {
-  if (!ENABLED) return null;
+export function CookiePreferencesButton({ className, enabled }: { className?: string; enabled: boolean }) {
+  if (!enabled) return null;
   return (
     <button type="button" onClick={() => window.dispatchEvent(new Event(OPEN_EVENT))} className={className}>
       Preferências de cookies

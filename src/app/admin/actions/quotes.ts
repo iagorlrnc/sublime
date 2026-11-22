@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { assertStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { getSettings } from "@/lib/data";
+import { getCurrentCompany, getCurrentSettings } from "@/lib/auth";
+import { DEMO_SETTINGS } from "@/lib/demo-data";
 import { buildPixPayload, sanitizeTxid } from "@/lib/pix";
 import { quoteItemsOf, quoteNumberOf, quoteTotals } from "@/lib/quote";
 import type { ActionResult, QuoteItem, QuotePayment, QuoteRequest, QuoteStatus } from "@/lib/types";
@@ -111,10 +112,13 @@ export async function createPixCharge(id: string, percentRaw: number): Promise<A
     return { ok: false, error: (e as Error).message };
   }
 
+  const company = await getCurrentCompany();
+  if (company?.plan?.features?.pix === false) return { ok: false, error: "A cobrança PIX não está disponível no seu plano." };
+
   const percent = Math.round(Number(percentRaw));
   if (!Number.isFinite(percent) || percent < 1 || percent > 100) return { ok: false, error: "Percentual deve ser entre 1% e 100%." };
 
-  const settings = await getSettings();
+  const settings = (await getCurrentSettings()) ?? DEMO_SETTINGS;
   if (!settings.pix_key || !settings.pix_name || !settings.pix_city) {
     return { ok: false, error: "Cadastre chave, nome e cidade do PIX em Configurações antes de gerar a cobrança." };
   }

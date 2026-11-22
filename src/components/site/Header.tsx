@@ -17,7 +17,15 @@ const NAV = [
   { href: "/contato", label: "Contato" },
 ];
 
-export function Header({ whatsappUrl, phone }: { whatsappUrl: string; phone?: string | null }) {
+export function Header({
+  whatsappUrl,
+  phone,
+  brand,
+}: {
+  whatsappUrl: string;
+  phone?: string | null;
+  brand: { name: string; logoUrl?: string | null; subtitle?: string | null; tagline?: string | null };
+}) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -43,7 +51,7 @@ export function Header({ whatsappUrl, phone }: { whatsappUrl: string; phone?: st
     >
       <div className="hidden bg-brand-950 text-brand-100 sm:block">
         <div className="container-page flex h-9 items-center justify-between text-xs">
-          <p>Referência em uniformes profissionais! · Enviamos para todo o Brasil</p>
+          <p>{brand.tagline || brand.name}</p>
           {phone && (
             <p className="flex items-center gap-1.5">
               <Phone className="h-3.5 w-3.5" /> {phone}
@@ -52,8 +60,8 @@ export function Header({ whatsappUrl, phone }: { whatsappUrl: string; phone?: st
         </div>
       </div>
       <div className="container-page flex h-18 items-center justify-between gap-6 py-3">
-        <Link href="/" aria-label="63 Uniformes - Início">
-          <Logo />
+        <Link href="/" aria-label={`${brand.name} - Início`} className="min-w-0">
+          <Logo name={brand.name} logoUrl={brand.logoUrl} subtitle={brand.subtitle} />
         </Link>
 
         <nav className="hidden items-center gap-1 lg:flex">

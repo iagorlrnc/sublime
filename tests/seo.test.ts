@@ -10,7 +10,7 @@ describe("dados estruturados (JSON-LD)", () => {
   });
 
   it("gera ClothingStore com endereço e Instagram", () => {
-    const ld = localBusinessJsonLd(DEMO_SETTINGS);
+    const ld = localBusinessJsonLd(DEMO_SETTINGS, "https://63uniformes.exemplo.com.br");
     expect(ld["@type"]).toBe("ClothingStore");
     expect(ld.address.addressCountry).toBe("BR");
     expect(ld.sameAs?.[0]).toContain("instagram.com");
@@ -18,7 +18,8 @@ describe("dados estruturados (JSON-LD)", () => {
 
   it("gera Product com oferta em BRL quando há preço", () => {
     const product = DEMO_PRODUCTS.find((p) => p.price !== null)!;
-    const ld = productJsonLd(product, DEMO_SETTINGS);
+    const ld = productJsonLd(product, DEMO_SETTINGS, "https://63uniformes.exemplo.com.br");
+    expect(ld.url).toBe(`https://63uniformes.exemplo.com.br/produtos/${product.slug}`);
     expect(ld.offers?.priceCurrency).toBe("BRL");
     expect(ld.offers?.price).toBe(product.price!.toFixed(2));
     expect(ld.image.every((u) => u.startsWith("http"))).toBe(true);

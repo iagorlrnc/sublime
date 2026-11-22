@@ -1,11 +1,24 @@
 -- =====================================================================
--- 63 UNIFORMES - Dados iniciais (Seed)
--- Execute no SQL Editor do Supabase APÓS o schema.sql.
--- É idempotente para categorias, produtos e configurações.
+-- CATÁLOGO UNIFORMES - Dados de demonstração (Seed)
+-- Cria a empresa "63 Uniformes" (site em 63uniformes.<domínio>) com catálogo completo.
+-- Execute no SQL Editor do Supabase APÓS o schema.sql. É idempotente.
 -- =====================================================================
 
 -- ---------------------------------------------------------------------
--- CONFIGURAÇÕES DA LOJA
+-- EMPRESA DE DEMONSTRAÇÃO
+-- ---------------------------------------------------------------------
+insert into public.companies (name, slug, plan_id, status)
+values ('63 Uniformes', '63uniformes', (select id from public.plans where slug = 'profissional'), 'active')
+on conflict (slug) do nothing;
+
+-- As inserções abaixo usam esta empresa como company_id padrão (default_company_id)
+select set_config('app.seed_company', (select id::text from public.companies where slug = '63uniformes'), false);
+
+insert into public.settings (company_id, store_name) values (public.default_company_id(), '63 Uniformes')
+on conflict (company_id) do nothing;
+
+-- ---------------------------------------------------------------------
+-- CONFIGURAÇÕES DO SITE
 -- ---------------------------------------------------------------------
 update public.settings
 set
@@ -13,7 +26,10 @@ set
   tagline         = 'Referência em uniformes profissionais!',
   hero_title      = 'Uniformes que vestem a sua marca',
   hero_subtitle   = 'Camisetas personalizadas, uniformes esportivos, profissionais e camisetas para pesca com qualidade, conforto e acabamento impecável.',
-  about           = E'A 63 Uniformes nasceu em Palmas - TO com um propósito: vestir empresas, equipes e pessoas com uniformes de qualidade, que transmitem identidade e orgulho.\n\nTrabalhamos com as melhores malhas e as técnicas mais modernas de personalização — sublimação total, silk screen, DTF e bordado computadorizado — para entregar peças duráveis, confortáveis e com acabamento impecável.',
+  about           = E'A 63 Uniformes nasceu em Palmas - TO com um propósito: vestir empresas, equipes e pessoas com uniformes de qualidade, que transmitem identidade e orgulho.
+
+Trabalhamos com as melhores malhas e as técnicas mais modernas de personalização — sublimação total, silk screen, DTF e bordado computadorizado — para entregar peças duráveis, confortáveis e com acabamento impecável.',
+  hero_image_url  = '/images/hero.jpg',
   whatsapp        = '5563999999999',
   phone           = '(63) 99999-9999',
   email           = 'contato@63uniformes.com.br',
@@ -24,7 +40,7 @@ set
   stats_clients   = '+1.000',
   stats_pieces    = '+50 mil',
   stats_followers = '+16 mil'
-where id = 1;
+where company_id = public.default_company_id();
 
 -- ---------------------------------------------------------------------
 -- CATEGORIAS
@@ -34,7 +50,7 @@ insert into public.categories (name, slug, description, image_url, sort_order, a
   ('Uniformes Esportivos',     'uniformes-esportivos',     'Jogos completos para futebol, futsal, vôlei, corrida e ciclismo com sublimação total.', null, 2, true),
   ('Camisetas para Pesca',     'camisetas-para-pesca',     'Proteção UV50+, tecido leve e estampas exclusivas para o seu torneio ou equipe.', null, 3, true),
   ('Uniformes Profissionais',  'uniformes-profissionais',  'Polos, camisas, jalecos e fardamentos que valorizam a imagem da sua empresa.', '/images/polo-empresarial.png', 4, true)
-on conflict (slug) do nothing;
+on conflict (company_id, slug) do nothing;
 
 -- ---------------------------------------------------------------------
 -- MODELOS DE TABELA DE MEDIDAS
@@ -67,7 +83,7 @@ select * from (values
     '{"columns":["Largura (cm)","Altura (cm)","Idade aprox."],"rows":[{"size":"2","values":["30","40","2 anos"]},{"size":"4","values":["33","44","4 anos"]},{"size":"6","values":["36","48","6 anos"]},{"size":"8","values":["38","52","8 anos"]},{"size":"10","values":["41","56","10 anos"]},{"size":"12","values":["44","60","12 anos"]},{"size":"14","values":["46","63","14 anos"]}]}'::jsonb
   )
 ) as v(name, description, chart)
-where not exists (select 1 from public.size_chart_templates t where t.name = v.name);
+where not exists (select 1 from public.size_chart_templates t where t.name = v.name and t.company_id = public.default_company_id());
 
 -- ---------------------------------------------------------------------
 -- PRODUTOS INICIAIS
@@ -83,7 +99,7 @@ values
     'camiseta-personalizada-algodao',
     'Camiseta 100% algodão fio 30.1 penteado com estampa personalizada.',
     E'A camiseta ideal para empresas, eventos, igrejas, escolas e confraternizações. Produzida em malha 100% algodão fio 30.1 penteado, com toque macio e ótimo caimento.\n\nPersonalize com a sua logomarca ou arte em silk screen, DTF ou bordado. Acabamento reforçado na gola e costura de ombro a ombro.',
-    (select id from public.categories where slug = 'camisetas-personalizadas'),
+    (select id from public.categories where slug = 'camisetas-personalizadas' and company_id = public.default_company_id()),
     29.90, 'a partir de', 10, '7 a 10 dias úteis', '100% algodão fio 30.1 penteado',
     array['Silk screen','DTF','Bordado'],
     '[{"name":"Azul Royal","hex":"#1D1FD8"},{"name":"Branco","hex":"#FFFFFF"},{"name":"Preto","hex":"#111111"},{"name":"Cinza Mescla","hex":"#9CA3AF"}]'::jsonb,
@@ -98,7 +114,7 @@ values
     'camiseta-dry-fit-personalizada',
     'Tecido tecnológico leve, que seca rápido. Perfeita para eventos e corridas.',
     E'Camiseta em poliéster dry fit com tecnologia de secagem rápida e alta respirabilidade. Excelente para corridas, eventos ao ar livre, academias e ações promocionais.\n\nSublimação total: cores vivas que não desbotam e não pesam no tecido.',
-    (select id from public.categories where slug = 'camisetas-personalizadas'),
+    (select id from public.categories where slug = 'camisetas-personalizadas' and company_id = public.default_company_id()),
     34.90, 'a partir de', 10, '7 a 12 dias úteis', '100% poliéster Dry Fit',
     array['Sublimação total','DTF'],
     '[{"name":"Personalizada (sublimação)","hex":"#1D1FD8"},{"name":"Branco","hex":"#FFFFFF"}]'::jsonb,
@@ -113,7 +129,7 @@ values
     'uniforme-de-futebol-completo',
     'Camisa + calção com sublimação total, nome e número inclusos.',
     E'Jogo de uniforme completo para o seu time: camisa e calção em tecido dry fit com sublimação total. Escudo, patrocinadores, nomes e números inclusos sem custo adicional.\n\nDesenvolvemos a arte junto com você até ficar do jeito que o time sonhou.',
-    (select id from public.categories where slug = 'uniformes-esportivos'),
+    (select id from public.categories where slug = 'uniformes-esportivos' and company_id = public.default_company_id()),
     79.90, 'a partir de', 10, '12 a 15 dias úteis', 'Dry fit / Dry tech',
     array['Sublimação total'],
     '[{"name":"Personalizado","hex":"#1D1FD8"},{"name":"Verde","hex":"#16A34A"},{"name":"Vermelho","hex":"#DC2626"}]'::jsonb,
@@ -128,7 +144,7 @@ values
     'camisa-de-ciclismo-sublimada',
     'Modelagem anatômica, zíper frontal e bolsos traseiros.',
     'Camisa de ciclismo com modelagem anatômica, zíper frontal, elástico antideslizante na barra e três bolsos traseiros. Tecido com proteção UV e secagem rápida.',
-    (select id from public.categories where slug = 'uniformes-esportivos'),
+    (select id from public.categories where slug = 'uniformes-esportivos' and company_id = public.default_company_id()),
     119.90, 'a partir de', 5, '15 dias úteis', 'Poliamida com elastano',
     array['Sublimação total'],
     '[{"name":"Personalizado","hex":"#0EA5E9"}]'::jsonb,
@@ -143,7 +159,7 @@ values
     'camisa-de-pesca-manga-longa-uv50',
     'Proteção solar UV50+, capuz opcional e sublimação total.',
     E'Desenvolvida para quem vive o rio! Camisa de pesca manga longa com proteção solar UV50+, tecido leve, respirável e de secagem rápida.\n\nIdeal para torneios, equipes e pescadores que querem estilo e proteção. Opção com capuz e gola tubo.',
-    (select id from public.categories where slug = 'camisetas-para-pesca'),
+    (select id from public.categories where slug = 'camisetas-para-pesca' and company_id = public.default_company_id()),
     89.90, 'a partir de', 1, '10 a 15 dias úteis', 'Microfibra com proteção UV50+',
     array['Sublimação total'],
     '[{"name":"Tucunaré","hex":"#CA8A04"},{"name":"Rio Azul","hex":"#1D4ED8"},{"name":"Camuflado","hex":"#4D7C0F"}]'::jsonb,
@@ -158,7 +174,7 @@ values
     'camisa-polo-empresarial-bordada',
     'Polo em malha piquet com bordado da sua logomarca.',
     'A polo é o uniforme corporativo mais versátil: elegante, confortável e durável. Produzida em malha piquet com gola e punhos em ribana, com bordado computadorizado da sua marca.',
-    (select id from public.categories where slug = 'uniformes-profissionais'),
+    (select id from public.categories where slug = 'uniformes-profissionais' and company_id = public.default_company_id()),
     54.90, 'a partir de', 10, '10 dias úteis', 'Malha piquet 50% algodão / 50% poliéster',
     array['Bordado','Silk screen'],
     '[{"name":"Azul Royal","hex":"#1D1FD8"},{"name":"Azul Marinho","hex":"#1E293B"},{"name":"Branco","hex":"#FFFFFF"},{"name":"Preto","hex":"#111111"}]'::jsonb,
@@ -173,7 +189,7 @@ values
     'camisa-profissional-faixa-refletiva',
     'Brim leve com faixas refletivas para segurança no trabalho.',
     'Uniforme profissional para indústrias, construção civil, oficinas e prestadores de serviço. Tecido brim leve e resistente com faixas refletivas, bolsos frontais e identificação da empresa.',
-    (select id from public.categories where slug = 'uniformes-profissionais'),
+    (select id from public.categories where slug = 'uniformes-profissionais' and company_id = public.default_company_id()),
     null, 'sob consulta', 10, '15 dias úteis', 'Brim leve 100% algodão',
     array['Bordado','Silk screen'],
     '[{"name":"Azul Royal","hex":"#1D1FD8"},{"name":"Cinza","hex":"#6B7280"},{"name":"Laranja","hex":"#EA580C"}]'::jsonb,
@@ -188,7 +204,7 @@ values
     'camiseta-infantil-personalizada',
     'Para escolas, aniversários e eventos — tamanhos do 2 ao 14.',
     'Camiseta infantil em algodão macio, perfeita para uniformes escolares, festas de aniversário, gincanas e eventos. Estampa personalizada com a arte que você quiser.',
-    (select id from public.categories where slug = 'camisetas-personalizadas'),
+    (select id from public.categories where slug = 'camisetas-personalizadas' and company_id = public.default_company_id()),
     24.90, 'a partir de', 10, '7 a 10 dias úteis', '100% algodão',
     array['Silk screen','DTF','Sublimação total'],
     '[{"name":"Branco","hex":"#FFFFFF"},{"name":"Amarelo","hex":"#FACC15"},{"name":"Azul Royal","hex":"#1D1FD8"}]'::jsonb,
@@ -198,7 +214,7 @@ values
     array['infantil','escolar','eventos'],
     false, true, 8
   )
-on conflict (slug) do nothing;
+on conflict (company_id, slug) do nothing;
 
 -- ---------------------------------------------------------------------
 -- DEPOIMENTOS
@@ -209,7 +225,7 @@ select * from (values
   ('Juliana Martins', 'Clínica Vida & Saúde',     'Atendimento rápido e muito profissional. Os uniformes da equipe ficaram lindos e o bordado tem acabamento impecável.', 5, 2, true),
   ('Rafael Souza',    'Palmas Futsal',            'Melhor custo-benefício de Palmas. Uniforme completo com nome e número, entregue antes do prazo. Recomendo demais!', 5, 3, true)
 ) as v(name, company, content, rating, sort_order, active)
-where not exists (select 1 from public.testimonials t where t.name = v.name);
+where not exists (select 1 from public.testimonials t where t.name = v.name and t.company_id = public.default_company_id());
 
 -- ---------------------------------------------------------------------
 -- PERGUNTAS FREQUENTES
@@ -222,4 +238,7 @@ select * from (values
   ('Como escolho o tamanho certo?', 'Cada produto possui uma tabela de medidas. Pegue uma camiseta que você goste do caimento, meça a largura (axila a axila) e a altura (do ombro até a barra) e compare com a tabela.', 4, true),
   ('Vocês enviam para outras cidades?', 'Sim, enviamos para todo o Brasil. Em Palmas - TO você também pode retirar na nossa loja.', 5, true)
 ) as v(question, answer, sort_order, active)
-where not exists (select 1 from public.faqs f where f.question = v.question);
+where not exists (select 1 from public.faqs f where f.question = v.question and f.company_id = public.default_company_id());
+
+-- Completa o que faltar (não duplica: só insere quando a empresa ainda não tem)
+select public.setup_company(public.default_company_id(), '63 Uniformes');

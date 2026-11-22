@@ -16,7 +16,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { submitQuoteCart, type QuoteCartPayload, type QuoteCompanyInfo } from "@/app/(site)/actions";
+import { submitQuoteCart, type QuoteCartPayload, type QuoteCompanyInfo } from "@/app/s/[tenant]/actions";
 import { ProductImage } from "@/components/ProductImage";
 import { PrivacyConsent, TurnstileWidget } from "@/components/site/FormGuards";
 import { trackLead } from "@/components/site/Analytics";
@@ -79,20 +79,20 @@ function triggerDownload(url: string, fileName: string) {
 
 /** Preenche o modelo de public/docs e gera o PDF + o .docx no navegador. */
 async function generateDocuments(quote: QuoteRequest, company: QuoteCompanyInfo) {
-  const [{ renderQuotePdf, fillQuoteDocx, extractTemplateLogo }, templateRes] = await Promise.all([
+  const [{ renderQuotePdf, fillQuoteDocx, loadLogo }, templateRes] = await Promise.all([
     import("@/lib/quote-document"),
     fetch(QUOTE_TEMPLATE_PATH),
   ]);
   const data = buildQuoteDocument(quote, company, { pixKey: company.pix_key });
   const template = templateRes.ok ? await templateRes.arrayBuffer() : null;
-  const logo = template ? await extractTemplateLogo(template).catch(() => null) : null;
+  const logo = await loadLogo(company.logo_url, window.location.origin);
 
   const pdfBytes = await renderQuotePdf(data, logo);
   const pdfUrl = URL.createObjectURL(new Blob([pdfBytes as BlobPart], { type: "application/pdf" }));
   let docxUrl: string | null = null;
   if (template) {
     try {
-      const docxBytes = await fillQuoteDocx(template, data);
+      const docxBytes = await fillQuoteDocx(template, data, logo);
       docxUrl = URL.createObjectURL(
         new Blob([docxBytes as BlobPart], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }),
       );

@@ -1,10 +1,10 @@
 # Relatório de Análise Técnica e Avaliação de Mercado
-## Projeto: 63 Uniformes — Vitrine Online, Orçamento com PIX, Provador Virtual 3D e Painel Administrativo
+## Projeto: Catálogo Uniformes (SaaS) — antes "63 Uniformes": vitrine, orçamento com PIX, provador 3D, painéis e landing
 
 | Item | Detalhe |
 |---|---|
-| Versão do relatório | **2.0** — 23/11/2026 (substitui a versão 1.0 de 22/11/2026; ver [Histórico de versões](#10-histórico-de-versões)) |
-| Branch analisada | `63uniformes` (último commit `4599a9e` + correções de 22–23/11/2026 **ainda não commitadas**) |
+| Versão do relatório | **3.0** — 24/11/2026: transformação em SaaS (seção 11). Versão 2.0 de 23/11/2026 mantida abaixo; ver [Histórico de versões](#10-histórico-de-versões) |
+| Branch analisada | `63uniformes` (commit `7d925ab` + transformação em SaaS **ainda não commitada**) |
 | Escopo | Código-fonte completo (`src/`, `supabase/`, `scripts/`, `public/`, `tests/`), banco de dados, segurança, LGPD, SEO, desempenho, UX, painel e site público |
 | Método | Leitura do código, checagem de tipos (`tsc --noEmit`), 20 testes automatizados, build de produção (`next build`), verificação no navegador, estimativa de esforço por módulo e comparação com preços públicos de mercado (fontes na seção 9) |
 | Situação da verificação | ✅ Tipos sem erros · ✅ 20/20 testes · ✅ build de produção · ✅ site público e provador 3D conferidos no navegador · ⚠️ fluxos do painel com login real (2FA, PIX) não testados |
@@ -29,7 +29,8 @@ Desde a versão 1.0 deste relatório, **os 16 problemas apontados foram tratados
 |---|---|
 | **Custo de reconstrução** (≈ 1.105 h × R$ 100–200/h, dev pleno/sênior) | **R$ 110.500 a R$ 221.000** (ponto médio: R$ 165.750) |
 | **Valor justo de mercado** (preço de venda do projeto pronto, com desconto pelas lacunas que restam e pelo porte do cliente) | **R$ 95.000 a R$ 125.000** |
-| **➡ Valor de referência recomendado** | **R$ 110.000** |
+| **➡ Valor de referência recomendado (v2.0, empresa única)** | **R$ 110.000** |
+| **➡ Valor de referência da versão 3.0 (SaaS)** | **R$ 145.000** (faixa R$ 125 a 165 mil; ver seção 11) |
 | Versão **sem o provador 3D** (site + catálogo + orçamento + PIX + painel) | R$ 50.000 a R$ 70.000 |
 | Manutenção e evolução mensal sugerida | R$ 1.500 a R$ 3.500/mês |
 | Custo de infraestrutura | R$ 0 (planos gratuitos) até cerca de US$ 45/mês (Supabase Pro + Vercel Pro) |
@@ -370,6 +371,86 @@ O provador 3D continua sendo o principal diferencial, com cerca de um terço do 
 
 ---
 
+## 11. Versão 3.0 — Transformação em SaaS (Catálogo Uniformes)
+
+O projeto deixou de ser o site de **uma** confecção e virou uma **plataforma multiempresa**. A 63 Uniformes passou a ser a primeira empresa (`63uniformes`), com todos os dados preservados.
+
+### 11.1 Arquitetura de endereços
+
+| Endereço | Público | Função |
+|---|---|---|
+| `dominio.com.br` | Prospects | Landing page com recursos, planos (lidos do banco), dúvidas e **cadastro self-service** (14 dias de teste) |
+| `app.dominio.com.br` | Equipe de cada empresa | Painel de gestão (catálogo, orçamentos, PIX, site, usuários, plano) |
+| `dev.dominio.com.br` | Equipe da plataforma | **Painel dev**: empresas, planos, acessos e receita |
+| `<empresa>.dominio.com.br` | Clientes de cada empresa | Site da empresa (subdomínio escolhido no cadastro e alterável no painel) |
+
+### 11.2 O que foi construído
+
+| Módulo | Detalhes |
+|---|---|
+| **Banco multiempresa** | Tabelas `plans` e `companies`, `company_id` em todas as tabelas, configurações por empresa, slugs únicos por empresa, limite de produtos por plano (gatilho no banco), conteúdo inicial automático (`setup_company`) |
+| **Isolamento (RLS)** | Cada empresa só lê/altera os próprios dados; visitantes só veem empresas no ar; papel, empresa e acesso dev só mudam pelo servidor; uploads só na pasta da empresa |
+| **Migração sem perda** | `20261124_multiempresa.sql` converte o banco de empresa única na primeira empresa — **já aplicada no Supabase do projeto** |
+| **Roteamento por host** | Proxy reescreve cada subdomínio para a área certa; rotas internas bloqueadas nos outros hosts; `admin.*` antigo redireciona para `app.*` |
+| **Site por empresa** | Marca, logo, imagem de destaque, analytics e JSON-LD de cada empresa; site fora do ar se a assinatura estiver suspensa/cancelada ou o teste vencer; provador 3D e PIX conforme o plano |
+| **Painel da empresa** | Página "Configurações e plano" com subdomínio, logo, e-mail de avisos, IDs de marketing, PIX e consumo do plano; usuários limitados pelo plano; logo da empresa nos PDF/Word |
+| **Painel dev** | Visão geral (receita mensal das ativas, testes vencendo, empresas por plano), CRUD de empresas e planos, gestão de acessos (vínculo, papel, acesso dev, bloqueio, exclusão) |
+| **Landing + cadastro** | Página de vendas e cadastro com verificação do subdomínio em tempo real, anti-spam, aceite de termos e criação de empresa + administrador |
+| **Qualidade** | 25 testes unitários + **`npm run test:sql`**, que roda o banco real em memória (PGlite): instalação nova, migração de banco antigo sem perda de dados e 58 verificações (isolamento entre empresas, limites, storage e contador) — tudo no CI |
+
+### 11.3 Valor da versão SaaS
+
+| Módulo novo | Horas | Base (R$ 150/h) |
+|---|---|---|
+| Banco multiempresa, RLS, migração e validação automatizada | 50 | 7.500 |
+| Roteamento por host e subdomínios | 20 | 3.000 |
+| Site por empresa (refatoração da camada de dados e páginas) | 30 | 4.500 |
+| Painel da empresa por tenant (plano, limites, marca, logo nos documentos) | 30 | 4.500 |
+| Painel dev (empresas, planos, acessos, receita) | 50 | 7.500 |
+| Landing page e cadastro self-service | 40 | 6.000 |
+| Testes, documentação e ajustes | 20 | 3.000 |
+| **Total da etapa SaaS** | **≈ 240 h** | **R$ 36.000** (faixa R$ 24 a 48 mil) |
+
+| Ótica | Versão 2.0 | **Versão 3.0 (SaaS)** |
+|---|---|---|
+| Horas totais estimadas | ≈ 1.105 h | **≈ 1.345 h** |
+| Custo de reconstrução | R$ 110,5 a 221 mil | **R$ 134,5 a 269 mil** (médio R$ 201,75 mil) |
+| Valor justo do software | R$ 95 a 125 mil (ref. R$ 110 mil) | **R$ 125 a 165 mil (ref. R$ 145 mil)** |
+
+O salto vem de o software deixar de atender **um** cliente e passar a ser um **produto vendável para muitas confecções**, com operação (cadastro, planos, limites, suspensão) já automatizada. Os mesmos ajustes da seção 4 foram aplicados (porte, prudência e diferencial do provador).
+
+> **Sem receita, o valor de um SaaS é o do software.** O valor de negócio só aparece com clientes pagantes. Simulação com os preços padrão (Essencial R$ 79, Profissional R$ 149, Empresarial R$ 299):
+>
+> | Clientes | Mix (E/P/Em) | Receita mensal | Receita anual |
+> |---|---|---|---|
+> | 20 | 8 / 10 / 2 | R$ 2.720 | R$ 32.640 |
+> | 50 | 20 / 25 / 5 | R$ 6.800 | R$ 81.600 |
+> | 150 | 60 / 75 / 15 | R$ 20.400 | R$ 244.800 |
+>
+> Custos variáveis são baixos (Supabase/Vercel nos planos Pro atendem dezenas de empresas por cerca de US$ 45 a 100/mês), então a maior parte dessa receita vira margem.
+
+### 11.4 Pontos positivos da versão SaaS
+1. **Produto pronto para vender**: cadastro, teste grátis, planos e limites funcionam sem intervenção manual.
+2. **Segurança verificada por teste**, não só por revisão: o isolamento entre empresas roda a cada commit.
+3. **Migração sem perda**: a 63 Uniformes continuou funcionando, agora como primeira cliente.
+4. **Nicho bem definido** (confecções que vendem por grade), com recursos que plataformas genéricas não têm nativamente.
+5. **Custo marginal quase zero** por empresa nova.
+
+### 11.5 Riscos e limitações da versão SaaS
+
+| # | Ponto | Recomendação |
+|---|---|---|
+| 1 | **Cobrança das assinaturas é manual** (o dev muda o status no painel) | Integrar assinatura recorrente (Mercado Pago, Asaas, Stripe) com webhook que ativa/suspende a empresa |
+| 2 | **Sem domínio próprio por empresa** (só subdomínio) | Suporte a domínio personalizado (Vercel Domains API + verificação de DNS) |
+| 3 | Fluxos com login real (painel da empresa, painel dev, cadastro completo) **não foram testados de ponta a ponta** no navegador | Teste manual guiado e testes E2E (Playwright) |
+| 4 | **Precisa de `SUPABASE_SERVICE_ROLE_KEY`** no servidor | Já documentado; guardar só em variáveis de ambiente do servidor |
+| 5 | Previews `*.vercel.app`: os links internos dos sites usam caminhos da raiz | Usar um domínio de staging com curinga (`*.staging.dominio`) |
+| 6 | **Termos de uso da plataforma** ainda não existem (o cadastro pede aceite) | Redigir termos de uso e contrato de operador de dados (LGPD) |
+| 7 | Exportação de dados ao cancelar é feita sob pedido | Botão de exportação completa (produtos + orçamentos) no painel |
+| 8 | Alterações ainda não commitadas | Commitar e abrir PR |
+
+---
+
 ## 10. Histórico de versões
 
 | Versão | Data | Mudanças |
@@ -377,3 +458,4 @@ O provador 3D continua sendo o principal diferencial, com cerca de um terço do 
 | 1.0 | 22/11/2026 | Análise inicial: inventário, valor por módulo (≈ 900 h), comparações, 16 problemas apontados. Valor de referência: **R$ 85.000** |
 | 1.1 | 22/11/2026 | Correção dos itens de prioridade alta (LGPD, antispam, alertas, analytics, JSON‑LD, dependências). Estimativa preliminar: ≈ R$ 90.000 |
 | **2.0** | **23/11/2026** | Todos os 16 problemas tratados, mais 2FA, PIX, testes, CI, monitoramento e provador 3D por tipo e cor e comprimido. Recálculo completo (≈ 1.105 h), seção de riscos que permanecem e novas fontes técnicas. Valor de referência: **R$ 110.000** |
+| **3.0** | **24/11/2026** | Transformação em SaaS multiempresa: landing + cadastro, painel da empresa em `app.*`, painel dev em `dev.*`, sites em `<empresa>.*`, planos com limites, RLS por empresa validado em banco real (PGlite) e migração sem perda. ≈ 1.345 h. Valor de referência: **R$ 145.000** |

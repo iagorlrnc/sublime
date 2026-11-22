@@ -1,10 +1,57 @@
 export type Role = "admin" | "editor" | "none";
+export type PlatformRole = "superadmin";
+export type CompanyStatus = "trial" | "active" | "suspended" | "canceled";
+
+/** Recursos liberados por plano. */
+export interface PlanFeatures {
+  provador_3d?: boolean;
+  pix?: boolean;
+  analytics?: boolean;
+}
+
+export interface Plan {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  price_monthly: number;
+  max_products: number | null;
+  max_users: number | null;
+  features: PlanFeatures;
+  highlighted: boolean;
+  active: boolean;
+  sort_order: number;
+}
+
+export interface Company {
+  id: string;
+  name: string;
+  slug: string;
+  plan_id: string | null;
+  status: CompanyStatus;
+  trial_ends_at: string | null;
+  owner_id: string | null;
+  notes: string | null;
+  created_at: string;
+  plan?: Plan | null;
+}
+
+/** Dados públicos da empresa usados pelo site (função get_public_company). */
+export interface PublicCompany {
+  id: string;
+  name: string;
+  slug: string;
+  is_live: boolean;
+  features: PlanFeatures;
+}
 
 export interface Profile {
   id: string;
   email: string | null;
   full_name: string | null;
   role: Role;
+  company_id?: string | null;
+  platform_role?: PlatformRole | null;
   created_at: string;
   updated_at?: string;
 }
@@ -45,6 +92,7 @@ export interface SizeChartTemplate {
 
 export interface Product {
   id: string;
+  company_id?: string;
   name: string;
   slug: string;
   short_description: string | null;
@@ -170,7 +218,12 @@ export interface Faq {
 }
 
 export interface Settings {
-  id: number;
+  company_id: string;
+  logo_url?: string | null;
+  hero_image_url?: string | null;
+  notify_email?: string | null;
+  ga_id?: string | null;
+  meta_pixel_id?: string | null;
   store_name: string;
   tagline: string | null;
   hero_title: string | null;

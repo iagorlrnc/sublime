@@ -1,32 +1,33 @@
 import type { Product, Settings } from "./types";
 import { onlyDigits } from "./utils";
 
-/** Dados estruturados (schema.org / JSON-LD) para rich results e SEO local. */
+/**
+ * Dados estruturados (schema.org / JSON-LD) para rich results e SEO local.
+ * `base` é o endereço do site da empresa (ex.: https://63uniformes.dominio.com.br).
+ */
 
-export function siteUrl() {
-  return (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
-}
-
-const abs = (url: string) => (/^https?:\/\//.test(url) ? url : `${siteUrl()}${url.startsWith("/") ? "" : "/"}${url}`);
+const trim = (base: string) => base.replace(/\/+$/, "");
+const absFrom = (base: string) => (url: string) =>
+  /^https?:\/\//.test(url) ? url : `${trim(base)}${url.startsWith("/") ? "" : "/"}${url}`;
 
 /** Serializa para <script type="application/ld+json"> sem permitir fechar a tag. */
 export function jsonLdString(data: unknown) {
   return JSON.stringify(data).replace(/</g, "\\u003c");
 }
 
-export function localBusinessJsonLd(s: Settings) {
-  const base = siteUrl();
+export function localBusinessJsonLd(s: Settings, base: string) {
+  const abs = absFrom(base);
   const phone = onlyDigits(s.phone || s.whatsapp);
   const [locality, region] = (s.city ?? "").split(/\s*-\s*/);
   return {
     "@context": "https://schema.org",
     "@type": "ClothingStore",
-    "@id": `${base}/#empresa`,
+    "@id": `${trim(base)}/#empresa`,
     name: s.store_name,
     description: s.tagline ?? undefined,
-    url: base,
-    logo: abs("/icons/logo.svg"),
-    image: abs("/images/hero.jpg"),
+    url: trim(base),
+    logo: s.logo_url ? abs(s.logo_url) : undefined,
+    image: s.hero_image_url ? abs(s.hero_image_url) : s.logo_url ? abs(s.logo_url) : undefined,
     telephone: phone ? `+${phone.startsWith("55") ? phone : `55${phone}`}` : undefined,
     email: s.email ?? undefined,
     address: {
@@ -42,8 +43,10 @@ export function localBusinessJsonLd(s: Settings) {
   };
 }
 
-export function productJsonLd(p: Product, s: Settings) {
-  const url = `${siteUrl()}/produtos/${p.slug}`;
+export function productJsonLd(p: Product, s: Settings, base: string) {
+  const abs = absFrom(base);
+  const url = `${trim(base)}/produtos/${p.slug}`;
+  const images = p.images.length ? p.images : s.hero_image_url ? [s.hero_image_url] : [];
   return {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -51,7 +54,7 @@ export function productJsonLd(p: Product, s: Settings) {
     name: p.name,
     description: p.short_description || p.description || undefined,
     url,
-    image: (p.images.length ? p.images : ["/images/hero.jpg"]).map(abs),
+    image: images.map(abs),
     sku: p.slug,
     category: p.category?.name ?? undefined,
     material: p.fabric ?? undefined,
@@ -67,7 +70,7 @@ export function productJsonLd(p: Product, s: Settings) {
             price: p.price.toFixed(2),
             availability: "https://schema.org/InStock",
             eligibleQuantity: p.min_quantity ? { "@type": "QuantitativeValue", minValue: p.min_quantity } : undefined,
-            seller: { "@id": `${siteUrl()}/#empresa` },
+            seller: { "@id": `${trim(base)}/#empresa` },
           }
         : undefined,
   };

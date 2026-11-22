@@ -1,5 +1,6 @@
 import type { QuoteItem } from "./types";
 import { formatSizeGrid } from "./quote";
+import { PLATFORM_NAME, appUrl } from "./tenant";
 
 /**
  * Alerta por e-mail para a equipe quando chega um novo pedido de orçamento.
@@ -30,23 +31,22 @@ const esc = (s: unknown) =>
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 
-function adminQuoteUrl(id: string) {
-  const root = process.env.NEXT_PUBLIC_ROOT_DOMAIN;
-  if (!root) return null;
-  const protocol = root.startsWith("localhost") ? "http" : "https";
-  return `${protocol}://admin.${root}/orcamentos/${id}`;
-}
-
 export function isQuoteAlertEnabled() {
-  return Boolean(process.env.RESEND_API_KEY && process.env.QUOTE_NOTIFY_EMAIL);
+  return Boolean(process.env.RESEND_API_KEY);
 }
 
-export async function sendQuoteAlert(q: QuoteAlert): Promise<void> {
+/**
+ * Envia o aviso para os e-mails da empresa (Configurações > e-mail de avisos, ou o e-mail de contato).
+ * QUOTE_NOTIFY_EMAIL (opcional) recebe cópia de todos os orçamentos da plataforma.
+ */
+export async function sendQuoteAlert(target: { to: string[]; storeName: string }, q: QuoteAlert): Promise<void> {
   if (!isQuoteAlertEnabled()) return;
 
-  const to = process.env.QUOTE_NOTIFY_EMAIL!.split(",").map((s) => s.trim()).filter(Boolean);
-  const from = process.env.NOTIFY_FROM_EMAIL || "63 Uniformes <onboarding@resend.dev>";
-  const link = adminQuoteUrl(q.id);
+  const copy = (process.env.QUOTE_NOTIFY_EMAIL ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  const to = [...new Set([...target.to, ...copy])];
+  if (!to.length) return;
+  const from = process.env.NOTIFY_FROM_EMAIL || `${PLATFORM_NAME} <onboarding@resend.dev>`;
+  const link = appUrl(`/orcamentos/${q.id}`);
   const title = `Novo orçamento${q.number ? ` ${q.number}` : ""} — ${q.name}`;
 
   const itemsHtml = q.items?.length

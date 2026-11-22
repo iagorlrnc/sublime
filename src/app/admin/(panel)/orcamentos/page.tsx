@@ -7,6 +7,7 @@ import { WhatsAppIcon } from "@/components/icons";
 import { adminHref, getAdminPrefix } from "@/lib/admin-path";
 import { formatSizeGrid, quoteItemsLabel, quoteItemsOf, quoteNumberOf } from "@/lib/quote";
 import { createClient } from "@/lib/supabase/server";
+import { getCurrentSettings } from "@/lib/auth";
 import type { QuoteRequest, QuoteStatus } from "@/lib/types";
 import { QUOTE_STATUS, cn, formatDate, formatPhone, whatsappLink } from "@/lib/utils";
 
@@ -18,6 +19,7 @@ const STATUS_KEYS = Object.keys(QUOTE_STATUS) as QuoteStatus[];
 export default async function QuotesPage({ searchParams }: { searchParams: SearchParams }) {
   const { status, busca } = await searchParams;
   const prefix = await getAdminPrefix();
+  const storeName = (await getCurrentSettings())?.store_name ?? "nossa empresa";
   const supabase = await createClient();
 
   let query = supabase.from("quote_requests").select("*").order("created_at", { ascending: false });
@@ -112,7 +114,7 @@ export default async function QuotesPage({ searchParams }: { searchParams: Searc
                 {quotes.map((q) => {
                   const items = quoteItemsOf(q);
                   const pieces = items.reduce((sum, i) => sum + i.quantity, 0);
-                  const replyMsg = `Olá, ${q.name}! Recebemos seu pedido de orçamento na 63 Uniformes${q.product_name ? ` referente a "${q.product_name}"` : ""}. Como posso ajudar?`;
+                  const replyMsg = `Olá, ${q.name}! Recebemos seu pedido de orçamento na ${storeName}${q.product_name ? ` referente a "${q.product_name}"` : ""}. Como posso ajudar?`;
                   const customerWa = whatsappLink(q.phone.startsWith("55") ? q.phone : `55${q.phone.replace(/\D/g, "")}`, replyMsg);
                   return (
                     <tr key={q.id}>

@@ -6,11 +6,12 @@ import { useState } from "react";
 import { Eye, EyeOff, Loader2, Lock, LogIn, Mail, ShieldCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
-export function LoginForm({ disabled }: { disabled?: boolean }) {
+export function LoginForm({ disabled, recoverHref }: { disabled?: boolean; recoverHref?: string }) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const basePath = pathname === "/admin" || pathname.startsWith("/admin/") ? "/admin" : "";
+  // Prefixo quando acessado por caminho (/admin ou /dev); vazio nos subdomínios app.* e dev.*
+  const basePath = pathname.match(/^\/(admin|dev)(?=\/|$)/)?.[0] ?? "";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
@@ -131,7 +132,7 @@ export function LoginForm({ disabled }: { disabled?: boolean }) {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             className="input pl-10"
-            placeholder="admin@uniformes.com.br"
+            placeholder="seu@email.com"
             disabled={disabled}
           />
         </div>
@@ -139,7 +140,7 @@ export function LoginForm({ disabled }: { disabled?: boolean }) {
       <div>
         <div className="mb-1.5 flex items-center justify-between">
           <label htmlFor="password" className="text-sm font-medium text-slate-700">Senha</label>
-          <Link href={`${basePath}/recuperar-senha`} className="text-xs font-semibold text-brand-700 hover:underline">Esqueci minha senha</Link>
+          <Link href={recoverHref ?? `${basePath}/recuperar-senha`} className="text-xs font-semibold text-brand-700 hover:underline">Esqueci minha senha</Link>
         </div>
         <div className="relative">
           <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />

@@ -4,7 +4,8 @@ import { ArrowLeft, Building2, Calendar, Download, FileText, Hash, IdCard, Mail,
 import QRCode from "qrcode";
 import { PixCharge } from "@/components/admin/PixCharge";
 import { QuoteEditForm, QuoteItemsEditor } from "@/components/admin/QuoteComponents";
-import { getSettings } from "@/lib/data";
+import { getCurrentCompany, getCurrentSettings } from "@/lib/auth";
+import { DEMO_SETTINGS } from "@/lib/demo-data";
 import { PageHeader } from "@/components/admin/ui";
 import { WhatsAppIcon } from "@/components/icons";
 import { adminHref, getAdminPrefix } from "@/lib/admin-path";
@@ -28,7 +29,7 @@ export default async function QuoteDetailPage({ params }: { params: Params }) {
 
   const q = data as QuoteRequest;
   const items = quoteItemsOf(q);
-  const settings = await getSettings();
+  const settings = (await getCurrentSettings()) ?? DEMO_SETTINGS;
   const payment = q.payment ?? null;
   const qrDataUrl = payment ? await QRCode.toDataURL(payment.brcode, { margin: 1, width: 360, errorCorrectionLevel: "M" }) : null;
   const hasDetailedItems = Array.isArray(q.items) && q.items.length > 0;
@@ -37,7 +38,7 @@ export default async function QuoteDetailPage({ params }: { params: Params }) {
   const phoneDigits = q.phone.replace(/\D/g, "");
   const waHref = whatsappLink(
     phoneDigits.startsWith("55") ? phoneDigits : `55${phoneDigits}`,
-    `Olá, ${q.name}! Aqui é da 63 Uniformes, recebemos seu pedido de orçamento ${number}${items.length ? ` (${quoteItemsLabel(items)})` : ""}.`,
+    `Olá, ${q.name}! Aqui é da ${settings.store_name}, recebemos seu pedido de orçamento ${number}${items.length ? ` (${quoteItemsLabel(items)})` : ""}.`,
   );
   const docHref = (format: "pdf" | "docx") => adminHref(prefix, `/api/orcamentos/${q.id}/documento?formato=${format}${format === "pdf" ? "&download=1" : ""}`);
 
@@ -140,6 +141,7 @@ export default async function QuoteDetailPage({ params }: { params: Params }) {
         </div>
 
         <div className="space-y-6">
+          {(await getCurrentCompany())?.plan?.features?.pix !== false && (
           <PixCharge
             quoteId={q.id}
             quoteNumber={number}
@@ -152,6 +154,7 @@ export default async function QuoteDetailPage({ params }: { params: Params }) {
             pixConfigured={Boolean(settings.pix_key && settings.pix_name && settings.pix_city)}
             settingsHref={adminHref(prefix, "/configuracoes")}
           />
+          )}
           <QuoteEditForm quote={q} />
         </div>
       </div>

@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { assertAdmin, assertStaff } from "@/lib/auth";
+import { assertAdmin, assertStaff, getCurrentCompany } from "@/lib/auth";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { validatePassword } from "@/lib/password";
 import type { ActionResult, Role } from "@/lib/types";
@@ -9,18 +9,16 @@ import type { ActionResult, Role } from "@/lib/types";
 const VALID_ROLES: Role[] = ["admin", "editor", "none"];
 
 export async function createStaffUser(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  let session;
   try {
-    await assertAdmin();
+    session = await assertAdmin();
   } catch (e) {
     return { ok: false, error: (e as Error).message };
   }
 
   const service = createServiceClient();
   if (!service) {
-    return {
-      ok: false,
-      error: "Configure SUPABASE_SERVICE_ROLE_KEY no servidor para criar usuários diretamente pelo painel.",
-    };
+    return { ok: false, error: "Configure SUPABASE_SERVICE_ROLE_KEY no servidor para criar usuários pelo painel." };
   }
 
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
@@ -33,26 +31,46 @@ export async function createStaffUser(_prev: ActionResult | null, formData: Form
   if (passwordError) return { ok: false, error: passwordError };
   if (!VALID_ROLES.includes(role)) return { ok: false, error: "Papel inválido." };
 
+  // Limite de usuários do plano
+  const company = await getCurrentCompany();
+  const max = company?.plan?.max_users ?? null;
+  if (max !== null) {
+    const { count } = await service.from("profiles").select("id", { count: "exact", head: true }).eq("company_id", session.companyId);
+    if ((count ?? 0) >= max) {
+      return { ok: false, error: `Seu plano permite até ${max} usuários. Faça upgrade para adicionar mais.` };
+    }
+  }
+
   const { data, error } = await service.auth.admin.createUser({
     email,
     password,
     email_confirm: true,
-    user_metadata: { full_name: fullName || email.split("@")[0], role },
+    user_metadata: { full_name: fullName || email.split("@")[0] },
   });
 
-  if (error) return { ok: false, error: error.message };
+  if (error) {
+    return { ok: false, error: /already/i.test(error.message) ? "Este e-mail já tem conta na plataforma." : error.message };
+  }
 
   if (data.user) {
-    await service.from("profiles").upsert({
+    const { error: profileError } = await service.from("profiles").upsert({
       id: data.user.id,
       email,
       full_name: fullName || email.split("@")[0],
       role,
+      company_id: session.companyId,
     });
+    if (profileError) return { ok: false, error: profileError.message };
   }
 
   revalidatePath("/admin/usuarios");
   return { ok: true, message: `Usuário ${email} criado com sucesso!` };
+}
+
+/** Confere se o usuário pertence à mesma empresa do administrador. */
+async function sameCompany(service: NonNullable<ReturnType<typeof createServiceClient>>, userId: string, companyId: string) {
+  const { data } = await service.from("profiles").select("company_id").eq("id", userId).maybeSingle();
+  return data?.company_id === companyId;
 }
 
 export async function updateUserRole(userId: string, role: Role): Promise<ActionResult> {
@@ -68,8 +86,12 @@ export async function updateUserRole(userId: string, role: Role): Promise<Action
     return { ok: false, error: "Você não pode remover sua própria permissão de administrador." };
   }
 
-  const supabase = await createClient();
-  const { error } = await supabase.from("profiles").update({ role }).eq("id", userId);
+  // Papel só muda pelo servidor (o banco não deixa o usuário alterar papéis)
+  const service = createServiceClient();
+  if (!service) return { ok: false, error: "Configure SUPABASE_SERVICE_ROLE_KEY no servidor para alterar permissões." };
+  if (!(await sameCompany(service, userId, session.companyId))) return { ok: false, error: "Usuário não encontrado." };
+
+  const { error } = await service.from("profiles").update({ role }).eq("id", userId).eq("company_id", session.companyId);
   if (error) return { ok: false, error: error.message };
 
   revalidatePath("/admin/usuarios");
@@ -90,9 +112,17 @@ export async function deleteStaffUser(userId: string): Promise<ActionResult> {
   if (!service) {
     return { ok: false, error: "Configure SUPABASE_SERVICE_ROLE_KEY para excluir usuários pelo painel." };
   }
+  if (!(await sameCompany(service, userId, session.companyId))) return { ok: false, error: "Usuário não encontrado." };
 
-  const { error } = await service.auth.admin.deleteUser(userId);
-  if (error) return { ok: false, error: error.message };
+  // Superadmins da plataforma não podem ser apagados por uma empresa: só são desvinculados
+  const { data: target } = await service.from("profiles").select("platform_role").eq("id", userId).maybeSingle();
+  if (target?.platform_role) {
+    const { error } = await service.from("profiles").update({ company_id: null, role: "none" }).eq("id", userId);
+    if (error) return { ok: false, error: error.message };
+  } else {
+    const { error } = await service.auth.admin.deleteUser(userId);
+    if (error) return { ok: false, error: error.message };
+  }
 
   revalidatePath("/admin/usuarios");
   return { ok: true };

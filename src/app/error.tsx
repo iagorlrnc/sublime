@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
-import { LogoMark } from "@/components/Logo";
+import { PlatformMark } from "@/components/Logo";
 
 /** Tela de erro amigável (site e painel) + envio do erro para o monitoramento. */
 export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
@@ -17,7 +17,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
 
   return (
     <div className="flex min-h-[70vh] flex-col items-center justify-center bg-slate-50 px-6 py-16 text-center">
-      <LogoMark className="h-16 w-16" />
+      <PlatformMark className="h-16 w-16" />
       <h1 className="mt-6 text-2xl font-extrabold">Algo deu errado por aqui</h1>
       <p className="mt-2 max-w-md text-slate-500">
         Nossa equipe já foi avisada. Tente de novo em instantes ou fale com a gente pelo WhatsApp.

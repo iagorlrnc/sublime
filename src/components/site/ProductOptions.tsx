@@ -12,7 +12,17 @@ function scrollToSection(id: string) {
   document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-export function ProductOptions({ product, whatsapp, storeName }: { product: Product; whatsapp: string | null; storeName: string }) {
+export function ProductOptions({
+  product,
+  whatsapp,
+  storeName,
+  showMannequin = true,
+}: {
+  product: Product;
+  whatsapp: string | null;
+  storeName: string;
+  showMannequin?: boolean;
+}) {
   const [color, setColor] = useState(product.colors[0]?.name ?? "");
   const [size, setSize] = useState("");
   const [qty, setQty] = useState(Math.max(product.min_quantity ?? 1, 1));
@@ -139,7 +149,8 @@ export function ProductOptions({ product, whatsapp, storeName }: { product: Prod
         </div>
       </div>
 
-      {/* Link para Manequim Virtual 3D */}
+      {/* Link para Manequim Virtual 3D (recurso do plano) */}
+      {showMannequin && (
       <Link
         href={`/produtos/${product.slug}/manequim`}
         className="group flex flex-col justify-between gap-3 rounded-2xl border border-brand-200 bg-brand-50/70 px-5 py-4 transition hover:border-brand-300 hover:bg-brand-50 sm:flex-row sm:items-center"
@@ -154,6 +165,7 @@ export function ProductOptions({ product, whatsapp, storeName }: { product: Prod
           Testar agora <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
         </span>
       </Link>
+      )}
 
       <div className="space-y-3">
         <button

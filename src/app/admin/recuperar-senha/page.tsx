@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { ArrowLeft, CheckCircle2, Loader2, Mail } from "lucide-react";
-import { LogoMark } from "@/components/Logo";
+import { PlatformLogo } from "@/components/Logo";
 import { createClient } from "@/lib/supabase/client";
 
 export default function RecuperarSenhaPage() {
@@ -30,9 +30,8 @@ export default function RecuperarSenhaPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-50 px-6">
       <div className="w-full max-w-md">
-        <div className="mb-8 flex items-center gap-3">
-          <LogoMark className="h-12 w-12" />
-          <span className="font-display text-xl font-black text-brand-700 italic">63 UNIFORMES</span>
+        <div className="mb-8">
+          <PlatformLogo />
         </div>
         <div className="card p-7">
           {sent ? (

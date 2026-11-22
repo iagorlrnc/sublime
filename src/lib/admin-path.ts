@@ -1,13 +1,21 @@
 import { headers } from "next/headers";
+import { parseHost } from "./tenant";
 
 /**
- * Retorna "/admin" quando o painel está sendo acessado por rota (/admin/*, ex.: *.vercel.app)
- * ou "" quando está sendo acessado pelo subdomínio exclusivo (admin.*).
+ * Prefixo das rotas do painel: "" no subdomínio próprio (app.* / dev.*) ou
+ * "/admin" / "/dev" quando acessado por caminho (previews *.vercel.app).
  */
-export async function getAdminPrefix(): Promise<string> {
+async function hostKind() {
   const h = await headers();
-  const host = (h.get("x-forwarded-host") ?? h.get("host") ?? "").split(":")[0].toLowerCase();
-  return host.startsWith("admin.") ? "" : "/admin";
+  return parseHost(h.get("x-forwarded-host") ?? h.get("host")).kind;
+}
+
+export async function getAdminPrefix(): Promise<string> {
+  return (await hostKind()) === "app" ? "" : "/admin";
+}
+
+export async function getDevPrefix(): Promise<string> {
+  return (await hostKind()) === "dev" ? "" : "/dev";
 }
 
 export function adminHref(prefix: string, path: string): string {
@@ -15,3 +23,5 @@ export function adminHref(prefix: string, path: string): string {
   return path === "/" ? prefix : `${prefix}${path}`;
 }
 
+/** Mesmo formato para o painel dev. */
+export const devHref = adminHref;

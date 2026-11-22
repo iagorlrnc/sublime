@@ -1,4 +1,4 @@
-import type { Banner, Category, Faq, Product, QuoteRequest, Settings, SizeChart, Testimonial } from "./types";
+import type { Banner, Category, Faq, Plan, Product, PublicCompany, QuoteRequest, Settings, SizeChart, Testimonial } from "./types";
 
 /**
  * Dados de demonstração usados quando o Supabase ainda não foi configurado.
@@ -305,8 +305,29 @@ export const DEMO_FAQS: Faq[] = [
   { id: "f5", question: "Vocês enviam para outras cidades?", answer: "Sim, enviamos para todo o Brasil. Em Palmas - TO você também pode retirar na nossa loja.", active: true, sort_order: 5 },
 ];
 
+/** Planos padrão (iguais aos do schema.sql), usados sem Supabase. */
+export const DEMO_PLANS: Plan[] = [
+  { id: "plan-essencial", slug: "essencial", name: "Essencial", description: "Catálogo online com orçamento em PDF e PIX", price_monthly: 79, max_products: 30, max_users: 2, features: { provador_3d: false, pix: true, analytics: false }, highlighted: false, active: true, sort_order: 1 },
+  { id: "plan-profissional", slug: "profissional", name: "Profissional", description: "Tudo do Essencial + provador virtual 3D e marketing", price_monthly: 149, max_products: 150, max_users: 5, features: { provador_3d: true, pix: true, analytics: true }, highlighted: true, active: true, sort_order: 2 },
+  { id: "plan-empresarial", slug: "empresarial", name: "Empresarial", description: "Produtos e usuários ilimitados para operações maiores", price_monthly: 299, max_products: null, max_users: null, features: { provador_3d: true, pix: true, analytics: true }, highlighted: false, active: true, sort_order: 3 },
+];
+
+/** Empresa de demonstração (site em 63uniformes.<domínio>). */
+export const DEMO_COMPANY: PublicCompany = {
+  id: "00000000-0000-4000-8000-0000000000c1",
+  name: "63 Uniformes",
+  slug: "63uniformes",
+  is_live: true,
+  features: { provador_3d: true, pix: true, analytics: true },
+};
+
 export const DEMO_SETTINGS: Settings = {
-  id: 1,
+  company_id: "00000000-0000-4000-8000-0000000000c1",
+  logo_url: null,
+  hero_image_url: "/images/hero.jpg",
+  notify_email: null,
+  ga_id: null,
+  meta_pixel_id: null,
   store_name: "63 Uniformes",
   tagline: "Referência em uniformes profissionais!",
   hero_title: "Uniformes que vestem a sua marca",

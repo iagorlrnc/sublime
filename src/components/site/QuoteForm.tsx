@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { CheckCircle2, Loader2, Send } from "lucide-react";
-import { submitQuote, type QuoteFormState } from "@/app/(site)/actions";
+import { submitQuote, type QuoteFormState } from "@/app/s/[tenant]/actions";
 import { PrivacyConsent, TurnstileWidget } from "@/components/site/FormGuards";
 import { trackLead } from "@/components/site/Analytics";
 

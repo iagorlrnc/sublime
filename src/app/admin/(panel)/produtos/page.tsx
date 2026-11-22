@@ -5,6 +5,8 @@ import { EmptyState, PageHeader } from "@/components/admin/ui";
 import { ProductImage } from "@/components/ProductImage";
 import { adminHref, getAdminPrefix } from "@/lib/admin-path";
 import { createClient } from "@/lib/supabase/server";
+import { getCurrentCompany } from "@/lib/auth";
+import { tenantUrl } from "@/lib/tenant";
 import type { Category, Product } from "@/lib/types";
 import { formatPrice } from "@/lib/utils";
 
@@ -39,7 +41,8 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
 
   const products = (productsData ?? []) as unknown as Product[];
   const categories = (categoriesData ?? []) as Pick<Category, "id" | "name">[];
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  const company = await getCurrentCompany();
+  const siteUrl = company ? tenantUrl(company.slug) : "/";
 
   return (
     <div className="space-y-6">

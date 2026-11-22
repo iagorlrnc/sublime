@@ -20,12 +20,13 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { LogoMark } from "@/components/Logo";
+import { PlatformMark } from "@/components/Logo";
 import { signOut } from "@/app/admin/actions/auth";
 import { cn } from "@/lib/utils";
 
 interface Props {
   user: { name: string; email: string; role: string };
+  company: { name: string; planName: string | null };
   newQuotes: number;
   siteUrl: string;
   children: React.ReactNode;
@@ -58,14 +59,14 @@ const GROUPS = [
   {
     title: "Sistema",
     items: [
-      { href: "/configuracoes", label: "Configurações", icon: Settings, adminOnly: true },
+      { href: "/configuracoes", label: "Configurações e plano", icon: Settings, adminOnly: true },
       { href: "/usuarios", label: "Usuários", icon: Users, adminOnly: true },
       { href: "/perfil", label: "Meu perfil", icon: UserCircle },
     ],
   },
 ];
 
-export function AdminShell({ user, newQuotes, siteUrl, children }: Props) {
+export function AdminShell({ user, company, newQuotes, siteUrl, children }: Props) {
   const rawPath = usePathname();
   const basePath = rawPath === "/admin" || rawPath.startsWith("/admin/") ? "/admin" : "";
   const pathname = rawPath.replace(/^\/admin(?=\/|$)/, "") || "/";
@@ -79,10 +80,10 @@ export function AdminShell({ user, newQuotes, siteUrl, children }: Props) {
   const sidebar = (
     <div className="flex h-full flex-col">
       <div className="flex h-16 items-center gap-3 px-5">
-        <LogoMark className="h-9 w-9" />
-        <div className="leading-tight">
-          <p className="font-display text-sm font-black text-white italic">63 UNIFORMES</p>
-          <p className="text-[11px] text-slate-400">Painel administrativo</p>
+        <PlatformMark className="h-9 w-9" />
+        <div className="min-w-0 leading-tight">
+          <p className="truncate font-display text-sm font-black text-white">{company.name}</p>
+          <p className="truncate text-[11px] text-slate-400">{company.planName ? `Plano ${company.planName}` : "Painel administrativo"}</p>
         </div>
       </div>
       <nav className="scrollbar-dark flex-1 space-y-6 overflow-y-auto px-3 py-4">

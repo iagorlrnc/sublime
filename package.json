@@ -2,7 +2,7 @@
   "name": "63-uniformes",
   "version": "1.0.0",
   "private": true,
-  "description": "Vitrine online e painel administrativo da 63 Uniformes",
+  "description": "Catálogo Uniformes: plataforma SaaS de catálogo, orçamento com PIX e provador 3D para confecções",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -10,8 +10,10 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "create-admin": "node scripts/create-admin.mjs",
-    "compress-mannequins": "node scripts/compress-mannequins.mjs"
+    "create-superadmin": "node scripts/create-superadmin.mjs",
+    "build:migration": "node scripts/build-migration.mjs",
+    "compress-mannequins": "node scripts/compress-mannequins.mjs",
+    "test:sql": "node scripts/test-sql.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
@@ -28,6 +30,7 @@
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.3.7",
     "@gltf-transform/core": "^4.2.1",
     "@gltf-transform/extensions": "^4.2.1",
     "@tailwindcss/postcss": "^4.3.5",

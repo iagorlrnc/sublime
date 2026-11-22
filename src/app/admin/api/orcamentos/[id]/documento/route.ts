@@ -2,9 +2,10 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { NextResponse, type NextRequest } from "next/server";
 import { getSessionProfile } from "@/lib/auth";
-import { getSettings } from "@/lib/data";
+import { getCurrentSettings } from "@/lib/auth";
+import { DEMO_SETTINGS } from "@/lib/demo-data";
 import { QUOTE_TEMPLATE_PATH, buildQuoteDocument, quoteFileName, quoteNumberOf } from "@/lib/quote";
-import { extractTemplateLogo, fillQuoteDocx, renderQuotePdf } from "@/lib/quote-document";
+import { fillQuoteDocx, loadLogo, renderQuotePdf } from "@/lib/quote-document";
 import { createClient } from "@/lib/supabase/server";
 import type { QuoteRequest } from "@/lib/types";
 
@@ -27,16 +28,15 @@ export async function GET(request: NextRequest, { params }: { params: Params }) 
   if (!data) return NextResponse.json({ error: "Orçamento não encontrado" }, { status: 404 });
 
   const quote = data as QuoteRequest;
-  const settings = await getSettings();
+  const settings = (await getCurrentSettings()) ?? DEMO_SETTINGS;
   const doc = buildQuoteDocument(quote, settings, { pixKey: settings.pix_key });
   const template = await readFile(path.join(process.cwd(), "public", QUOTE_TEMPLATE_PATH));
   const format = request.nextUrl.searchParams.get("formato") === "docx" ? "docx" : "pdf";
   const fileName = quoteFileName(quoteNumberOf(quote), format);
 
-  const bytes =
-    format === "docx"
-      ? await fillQuoteDocx(template, doc)
-      : await renderQuotePdf(doc, await extractTemplateLogo(template).catch(() => null));
+  // Logo da empresa (Configurações); caminhos relativos são resolvidos pelo próprio servidor
+  const logo = await loadLogo(settings.logo_url, request.nextUrl.origin);
+  const bytes = format === "docx" ? await fillQuoteDocx(template, doc, logo) : await renderQuotePdf(doc, logo);
 
   return new NextResponse(Buffer.from(bytes), {
     headers: {

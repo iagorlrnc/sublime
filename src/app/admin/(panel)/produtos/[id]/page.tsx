@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import { ProductForm } from "@/components/admin/ProductForm";
 import { PageHeader } from "@/components/admin/ui";
 import { createClient } from "@/lib/supabase/server";
+import { getCurrentCompany } from "@/lib/auth";
+import { tenantUrl } from "@/lib/tenant";
 import type { Category, Product, SizeChartTemplate } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -11,6 +13,7 @@ type Params = Promise<{ id: string }>;
 export default async function EditProductPage({ params }: { params: Params }) {
   const { id } = await params;
   const supabase = await createClient();
+  const company = await getCurrentCompany();
 
   const [{ data: product }, { data: categories }, { data: templates }] = await Promise.all([
     supabase.from("products").select("*").eq("id", id).maybeSingle(),
@@ -38,7 +41,7 @@ export default async function EditProductPage({ params }: { params: Params }) {
         product={normalized}
         categories={(categories ?? []) as Category[]}
         templates={(templates ?? []) as SizeChartTemplate[]}
-        siteUrl={process.env.NEXT_PUBLIC_SITE_URL}
+        siteUrl={company ? tenantUrl(company.slug) : undefined}
       />
     </div>
   );

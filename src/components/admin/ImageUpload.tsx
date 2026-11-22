@@ -44,6 +44,18 @@ export function ImageUpload(props: SingleProps | MultiProps) {
     const uploaded: string[] = [];
 
     try {
+      // Cada empresa só grava na própria pasta (<company_id>/...) — regra do Storage no banco
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      const { data: me } = user
+        ? await supabase.from("profiles").select("company_id").eq("id", user.id).maybeSingle()
+        : { data: null };
+      const companyFolder = me?.company_id as string | undefined;
+      if (!companyFolder) {
+        setError("Sua conta não está vinculada a uma empresa.");
+        return;
+      }
       for (const file of Array.from(files)) {
         if (!file.type.startsWith("image/")) {
           setError("Envie apenas arquivos de imagem (JPG, PNG, WebP).");
@@ -54,7 +66,8 @@ export function ImageUpload(props: SingleProps | MultiProps) {
           continue;
         }
         const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
-        const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+        const safeExt = /^[a-z0-9]{2,5}$/.test(ext) ? ext : "jpg";
+        const path = `${companyFolder}/${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${safeExt}`;
         const { error: uploadError } = await supabase.storage.from("media").upload(path, file, {
           cacheControl: "3600",
           upsert: false,

@@ -1,108 +1,120 @@
 -- =====================================================================
--- 63 UNIFORMES - Schema do banco de dados (Supabase / PostgreSQL)
--- Execute este arquivo no SQL Editor do Supabase (uma única vez).
--- Depois execute o seed.sql (opcional, dados de exemplo).
+-- CATÁLOGO UNIFORMES (SaaS multiempresa) - Schema do banco (Supabase / PostgreSQL)
+-- Instalação nova: execute este arquivo no SQL Editor do Supabase (uma única vez).
+-- Depois, opcionalmente, o seed.sql (empresa de demonstração "63 Uniformes").
+-- Banco que já existia (versão de empresa única)? Use as migrações em supabase/migrations.
 -- =====================================================================
 
 create extension if not exists "pgcrypto";
 
 -- ---------------------------------------------------------------------
--- PERFIS / PAPÉIS
+-- PLANOS DA PLATAFORMA
+-- features: { "provador_3d": bool, "pix": bool, "analytics": bool }
+-- max_products / max_users nulos = ilimitado
 -- ---------------------------------------------------------------------
-create table if not exists public.profiles (
-  id          uuid primary key references auth.users (id) on delete cascade,
-  email       text,
-  full_name   text,
-  role        text not null default 'none' check (role in ('admin', 'editor', 'none')),
-  created_at  timestamptz not null default now(),
-  updated_at  timestamptz not null default now()
+create table if not exists public.plans (
+  id             uuid primary key default gen_random_uuid(),
+  slug           text not null unique,
+  name           text not null,
+  description    text,
+  price_monthly  numeric(10, 2) not null default 0,
+  max_products   int check (max_products is null or max_products >= 0),
+  max_users      int check (max_users is null or max_users >= 1),
+  features       jsonb not null default '{}'::jsonb,
+  highlighted    boolean not null default false,
+  active         boolean not null default true,
+  sort_order     int not null default 0,
+  created_at     timestamptz not null default now(),
+  updated_at     timestamptz not null default now()
 );
 
--- Cria automaticamente o perfil quando um usuário é criado no Auth
-create or replace function public.handle_new_user()
-returns trigger
-language plpgsql
-security definer
-set search_path = public
-as $$
-begin
-  insert into public.profiles (id, email, full_name, role)
-  values (
-    new.id,
-    new.email,
-    coalesce(new.raw_user_meta_data ->> 'full_name', split_part(new.email, '@', 1)),
-    coalesce(new.raw_user_meta_data ->> 'role', 'none')
-  )
-  on conflict (id) do nothing;
-  return new;
-end;
-$$;
+-- ---------------------------------------------------------------------
+-- EMPRESAS (tenants). O site de cada uma fica em <slug>.<domínio>
+-- ---------------------------------------------------------------------
+create table if not exists public.companies (
+  id             uuid primary key default gen_random_uuid(),
+  name           text not null,
+  slug           text not null unique
+                 check (slug ~ '^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$')
+                 check (slug not in ('app', 'dev', 'www', 'admin', 'api', 'mail', 'smtp', 'static', 'cdn', 'assets', 'blog', 'ajuda', 'suporte', 'status', 'docs', 'painel', 'login', 'cadastro')),
+  plan_id        uuid references public.plans (id) on delete set null,
+  status         text not null default 'trial' check (status in ('trial', 'active', 'suspended', 'canceled')),
+  trial_ends_at  timestamptz,
+  owner_id       uuid references auth.users (id) on delete set null,
+  notes          text,
+  created_at     timestamptz not null default now(),
+  updated_at     timestamptz not null default now()
+);
 
-drop trigger if exists on_auth_user_created on auth.users;
-create trigger on_auth_user_created
-  after insert on auth.users
-  for each row execute function public.handle_new_user();
+create index if not exists companies_plan_idx on public.companies (plan_id);
 
--- Funções auxiliares para RLS
-create or replace function public.is_staff()
-returns boolean
+-- ---------------------------------------------------------------------
+-- PERFIS / PAPÉIS
+--  role          = papel dentro da empresa (admin, editor, none)
+--  platform_role = 'superadmin' dá acesso ao painel dev (controle da plataforma)
+-- ---------------------------------------------------------------------
+create table if not exists public.profiles (
+  id             uuid primary key references auth.users (id) on delete cascade,
+  email          text,
+  full_name      text,
+  role           text not null default 'none' check (role in ('admin', 'editor', 'none')),
+  company_id     uuid references public.companies (id) on delete set null,
+  platform_role  text check (platform_role in ('superadmin')),
+  created_at     timestamptz not null default now(),
+  updated_at     timestamptz not null default now()
+);
+
+create index if not exists profiles_company_idx on public.profiles (company_id);
+
+-- >>> FUNÇÕES-BASE (copiado também nas migrações)
+-- Empresa do usuário logado
+create or replace function public.current_company_id()
+returns uuid
 language sql
 stable
 security definer
 set search_path = public
 as $$
-  select exists (
-    select 1 from public.profiles
-    where id = auth.uid() and role in ('admin', 'editor')
-  );
+  select company_id from public.profiles where id = auth.uid();
 $$;
 
-create or replace function public.is_admin()
-returns boolean
+-- Valor padrão de company_id: empresa do usuário logado (ou a definida pelo seed via app.seed_company).
+-- Só preenche o padrão: quem decide se a gravação é permitida é o RLS (company_id = current_company_id()).
+create or replace function public.default_company_id()
+returns uuid
 language sql
 stable
 security definer
 set search_path = public
 as $$
-  select exists (
-    select 1 from public.profiles
-    where id = auth.uid() and role = 'admin'
-  );
+  select coalesce(public.current_company_id(), nullif(current_setting('app.seed_company', true), '')::uuid);
 $$;
-
--- Atualiza updated_at automaticamente
-create or replace function public.set_updated_at()
-returns trigger
-language plpgsql
-as $$
-begin
-  new.updated_at = now();
-  return new;
-end;
-$$;
+-- <<< FUNÇÕES-BASE
 
 -- ---------------------------------------------------------------------
 -- CATEGORIAS
 -- ---------------------------------------------------------------------
 create table if not exists public.categories (
   id           uuid primary key default gen_random_uuid(),
+  company_id   uuid not null default public.default_company_id() references public.companies (id) on delete cascade,
   name         text not null,
-  slug         text not null unique,
+  slug         text not null,
   description  text,
   image_url    text,
   sort_order   int not null default 0,
   active       boolean not null default true,
   created_at   timestamptz not null default now(),
-  updated_at   timestamptz not null default now()
+  updated_at   timestamptz not null default now(),
+  unique (company_id, slug)
 );
 
 -- ---------------------------------------------------------------------
--- MODELOS DE TABELA DE MEDIDAS (reutilizáveis entre produtos)
--- chart = { "columns": ["Largura (cm)", "Altura (cm)"],
---           "rows": [ { "size": "P", "values": ["50", "70"] } ] }
+-- MODELOS DE TABELA DE MEDIDAS (por empresa)
+-- chart = { "columns": [...], "rows": [ { "size": "P", "values": [...] } ] }
 -- ---------------------------------------------------------------------
 create table if not exists public.size_chart_templates (
   id          uuid primary key default gen_random_uuid(),
+  company_id  uuid not null default public.default_company_id() references public.companies (id) on delete cascade,
   name        text not null,
   description text,
   chart       jsonb not null default '{"columns": [], "rows": []}'::jsonb,
@@ -115,8 +127,9 @@ create table if not exists public.size_chart_templates (
 -- ---------------------------------------------------------------------
 create table if not exists public.products (
   id                 uuid primary key default gen_random_uuid(),
+  company_id         uuid not null default public.default_company_id() references public.companies (id) on delete cascade,
   name               text not null,
-  slug               text not null unique,
+  slug               text not null,
   short_description  text,
   description        text,
   category_id        uuid references public.categories (id) on delete set null,
@@ -126,8 +139,8 @@ create table if not exists public.products (
   production_time    text,
   fabric             text,
   customization      text[] not null default '{}',
-  colors             jsonb not null default '[]'::jsonb,   -- [{ "name": "Azul", "hex": "#1D1FD8" }]
-  sizes              text[] not null default '{}',          -- ["P","M","G","GG"]
+  colors             jsonb not null default '[]'::jsonb,
+  sizes              text[] not null default '{}',
   size_chart         jsonb not null default '{"columns": [], "rows": []}'::jsonb,
   images             text[] not null default '{}',
   tags               text[] not null default '{}',
@@ -136,19 +149,28 @@ create table if not exists public.products (
   sort_order         int not null default 0,
   views              int not null default 0,
   created_at         timestamptz not null default now(),
-  updated_at         timestamptz not null default now()
+  updated_at         timestamptz not null default now(),
+  unique (company_id, slug)
 );
 
+create index if not exists products_company_idx on public.products (company_id);
 create index if not exists products_category_idx on public.products (category_id);
 create index if not exists products_active_idx on public.products (active);
 
--- Contador de visualizações: ver a seção "VISUALIZAÇÕES, Nº DO ORÇAMENTO E PIX" no final do arquivo.
+-- Visualizações: no máximo 1 por visitante por produto por dia
+create table if not exists public.product_view_events (
+  product_id  uuid not null references public.products (id) on delete cascade,
+  visitor     text not null,
+  day         date not null default current_date,
+  primary key (product_id, visitor, day)
+);
 
 -- ---------------------------------------------------------------------
 -- PEDIDOS DE ORÇAMENTO (LEADS)
 -- ---------------------------------------------------------------------
 create table if not exists public.quote_requests (
   id            uuid primary key default gen_random_uuid(),
+  company_id    uuid not null default public.default_company_id() references public.companies (id) on delete cascade,
   name          text not null,
   email         text,
   phone         text not null,
@@ -168,28 +190,21 @@ create table if not exists public.quote_requests (
   city          text,
   items         jsonb not null default '[]'::jsonb,
   preferences   jsonb not null default '{}'::jsonb,
+  payment       jsonb,
   created_at    timestamptz not null default now(),
   updated_at    timestamptz not null default now()
 );
 
--- Migração: orçamento com vários itens (carrinho de orçamento).
--- Seguro para rodar novamente em bancos já existentes.
-alter table public.quote_requests add column if not exists quote_number text;
-alter table public.quote_requests add column if not exists document     text;
-alter table public.quote_requests add column if not exists address      text;
-alter table public.quote_requests add column if not exists city         text;
-alter table public.quote_requests add column if not exists items        jsonb not null default '[]'::jsonb;
-alter table public.quote_requests add column if not exists preferences  jsonb not null default '{}'::jsonb;
-
+create index if not exists quote_requests_company_idx on public.quote_requests (company_id, created_at desc);
 create index if not exists quote_requests_status_idx on public.quote_requests (status);
-create index if not exists quote_requests_number_idx on public.quote_requests (quote_number);
-create index if not exists quote_requests_created_idx on public.quote_requests (created_at desc);
+create unique index if not exists quote_requests_number_unique on public.quote_requests (quote_number) where quote_number is not null;
 
 -- ---------------------------------------------------------------------
--- BANNERS (carrossel da página inicial)
+-- BANNERS, DEPOIMENTOS E PERGUNTAS FREQUENTES
 -- ---------------------------------------------------------------------
 create table if not exists public.banners (
   id            uuid primary key default gen_random_uuid(),
+  company_id    uuid not null default public.default_company_id() references public.companies (id) on delete cascade,
   title         text not null,
   subtitle      text,
   image_url     text,
@@ -201,11 +216,9 @@ create table if not exists public.banners (
   updated_at    timestamptz not null default now()
 );
 
--- ---------------------------------------------------------------------
--- DEPOIMENTOS
--- ---------------------------------------------------------------------
 create table if not exists public.testimonials (
   id          uuid primary key default gen_random_uuid(),
+  company_id  uuid not null default public.default_company_id() references public.companies (id) on delete cascade,
   name        text not null,
   company     text,
   content     text not null,
@@ -217,11 +230,9 @@ create table if not exists public.testimonials (
   updated_at  timestamptz not null default now()
 );
 
--- ---------------------------------------------------------------------
--- PERGUNTAS FREQUENTES
--- ---------------------------------------------------------------------
 create table if not exists public.faqs (
   id          uuid primary key default gen_random_uuid(),
+  company_id  uuid not null default public.default_company_id() references public.companies (id) on delete cascade,
   question    text not null,
   answer      text not null,
   active      boolean not null default true,
@@ -231,30 +242,257 @@ create table if not exists public.faqs (
 );
 
 -- ---------------------------------------------------------------------
--- CONFIGURAÇÕES DA LOJA (linha única, id = 1)
+-- CONFIGURAÇÕES DO SITE (uma linha por empresa)
 -- ---------------------------------------------------------------------
 create table if not exists public.settings (
-  id               int primary key default 1 check (id = 1),
-  store_name       text not null default '63 Uniformes',
-  tagline          text default 'Referência em uniformes profissionais!',
+  company_id       uuid primary key references public.companies (id) on delete cascade,
+  store_name       text not null,
+  tagline          text default 'Uniformes com a cara da sua marca',
   hero_title       text default 'Uniformes que vestem a sua marca',
-  hero_subtitle    text default 'Camisetas personalizadas, uniformes esportivos, profissionais e camisetas para pesca com qualidade e acabamento impecável.',
+  hero_subtitle    text default 'Camisetas personalizadas, uniformes esportivos e profissionais com qualidade e acabamento impecável.',
   about            text,
-  whatsapp         text default '5563999999999',
+  logo_url         text,
+  hero_image_url   text,
+  whatsapp         text,
   phone            text,
   email            text,
-  instagram        text default '63uniformespmw',
+  notify_email     text,
+  instagram        text,
   address          text,
-  city             text default 'Palmas - TO',
-  opening_hours    text default 'Seg a Sex: 08h às 18h | Sáb: 08h às 12h',
+  city             text,
+  opening_hours    text default 'Seg a Sex: 08h às 18h',
   maps_url         text,
-  stats_clients    text default '+1.000',
-  stats_pieces     text default '+50 mil',
-  stats_followers  text default '+16 mil',
+  stats_clients    text,
+  stats_pieces     text,
+  stats_followers  text,
+  ga_id            text,
+  meta_pixel_id    text,
+  pix_key          text,
+  pix_name         text,
+  pix_city         text,
+  pix_deposit_pct  int not null default 50 check (pix_deposit_pct between 1 and 100),
   updated_at       timestamptz not null default now()
 );
 
-insert into public.settings (id) values (1) on conflict (id) do nothing;
+-- >>> FUNÇÕES E POLÍTICAS (copiado também nas migrações)
+-- ---------------------------------------------------------------------
+-- FUNÇÕES AUXILIARES
+-- ---------------------------------------------------------------------
+create or replace function public.is_staff()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.profiles
+    where id = auth.uid() and role in ('admin', 'editor') and company_id is not null
+  );
+$$;
+
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.profiles
+    where id = auth.uid() and role = 'admin' and company_id is not null
+  );
+$$;
+
+create or replace function public.is_platform_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (select 1 from public.profiles where id = auth.uid() and platform_role = 'superadmin');
+$$;
+
+-- Site no ar: assinatura ativa ou período de teste vigente
+create or replace function public.company_is_live(p_company uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.companies c
+    where c.id = p_company
+      and (c.status = 'active' or (c.status = 'trial' and (c.trial_ends_at is null or c.trial_ends_at > now())))
+  );
+$$;
+
+-- Dados públicos de uma empresa pelo subdomínio (o site não lê a tabela companies diretamente)
+create or replace function public.get_public_company(p_slug text)
+returns table (id uuid, name text, slug text, is_live boolean, features jsonb)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select c.id, c.name, c.slug, public.company_is_live(c.id), coalesce(p.features, '{}'::jsonb)
+  from public.companies c
+  left join public.plans p on p.id = c.plan_id
+  where c.slug = lower(p_slug);
+$$;
+
+-- Subdomínio disponível? (cadastro e configurações)
+create or replace function public.is_slug_available(p_slug text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select not exists (select 1 from public.companies where slug = lower(p_slug));
+$$;
+
+-- Limite de produtos do plano
+create or replace function public.enforce_product_limit()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_max int;
+  v_count int;
+begin
+  select p.max_products into v_max
+  from public.companies c join public.plans p on p.id = c.plan_id
+  where c.id = new.company_id;
+  if v_max is not null then
+    select count(*) into v_count from public.products where company_id = new.company_id;
+    if v_count >= v_max then
+      raise exception 'Limite de % produtos do seu plano atingido. Faça upgrade para cadastrar mais.', v_max
+        using errcode = 'P0001';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists products_plan_limit on public.products;
+create trigger products_plan_limit before insert on public.products
+  for each row execute function public.enforce_product_limit();
+
+-- Cria o perfil quando um usuário é criado no Auth.
+-- Papel e empresa NUNCA vêm dos metadados (o cadastro público poderia forjá-los):
+-- são definidos pelo servidor com a chave service_role.
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.profiles (id, email, full_name, role)
+  values (new.id, new.email, coalesce(new.raw_user_meta_data ->> 'full_name', split_part(new.email, '@', 1)), 'none')
+  on conflict (id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+create or replace function public.set_updated_at()
+returns trigger
+language plpgsql
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+-- Visualizações: 1 por visitante (IP + navegador, informado pelo gateway) por produto por dia
+drop function if exists public.increment_product_view(text);
+create or replace function public.increment_product_view(p_company uuid, p_slug text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_product uuid;
+  v_headers json;
+  v_ip text;
+  v_visitor text;
+  v_rows int;
+begin
+  select id into v_product from public.products
+  where company_id = p_company and slug = p_slug and active = true;
+  if v_product is null then
+    return;
+  end if;
+
+  v_headers := coalesce(nullif(current_setting('request.headers', true), ''), '{}')::json;
+  v_ip := coalesce(
+    v_headers ->> 'cf-connecting-ip',
+    v_headers ->> 'x-real-ip',
+    split_part(coalesce(v_headers ->> 'x-forwarded-for', ''), ',', 1),
+    'desconhecido'
+  );
+  v_visitor := md5(v_ip || '|' || coalesce(v_headers ->> 'user-agent', ''));
+
+  insert into public.product_view_events (product_id, visitor) values (v_product, v_visitor)
+  on conflict do nothing;
+  get diagnostics v_rows = row_count;
+  if v_rows > 0 then
+    update public.products set views = views + 1 where id = v_product;
+  end if;
+
+  if random() < 0.01 then
+    delete from public.product_view_events where day < current_date - 2;
+  end if;
+end;
+$$;
+
+-- Conteúdo inicial de uma empresa nova (configurações, tabelas de medidas e FAQ)
+create or replace function public.setup_company(p_company uuid, p_store_name text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.settings (company_id, store_name) values (p_company, p_store_name)
+  on conflict (company_id) do nothing;
+
+  if not exists (select 1 from public.size_chart_templates where company_id = p_company) then
+    insert into public.size_chart_templates (company_id, name, description, chart) values
+      (p_company, 'Camiseta Tradicional Adulto', 'Modelagem unissex PP ao XGG',
+       '{"columns":["Largura (cm)","Altura (cm)","Manga (cm)"],"rows":[{"size":"PP","values":["48","66","19"]},{"size":"P","values":["50","70","20"]},{"size":"M","values":["53","72","21"]},{"size":"G","values":["56","74","22"]},{"size":"GG","values":["59","76","23"]},{"size":"XG","values":["62","78","24"]},{"size":"XGG","values":["65","80","25"]}]}'),
+      (p_company, 'Uniforme Esportivo (Camisa + Calção)', 'Conjunto esportivo adulto P ao XG',
+       '{"columns":["Largura camisa (cm)","Altura camisa (cm)","Cintura calção (cm)","Comp. calção (cm)"],"rows":[{"size":"P","values":["49","69","70-78","44"]},{"size":"M","values":["52","71","78-86","46"]},{"size":"G","values":["55","73","86-94","48"]},{"size":"GG","values":["58","75","94-102","50"]},{"size":"XG","values":["61","77","102-110","52"]}]}'),
+      (p_company, 'Camisa de Pesca Manga Longa', 'Manga longa com proteção UV',
+       '{"columns":["Largura (cm)","Altura (cm)","Manga longa (cm)"],"rows":[{"size":"P","values":["51","71","60"]},{"size":"M","values":["54","73","62"]},{"size":"G","values":["57","75","64"]},{"size":"GG","values":["60","77","65"]},{"size":"XG","values":["63","79","66"]}]}'),
+      (p_company, 'Camisa Polo', 'Polo piquet P ao XG',
+       '{"columns":["Largura (cm)","Altura (cm)","Manga (cm)"],"rows":[{"size":"P","values":["50","69","21"]},{"size":"M","values":["53","71","22"]},{"size":"G","values":["56","73","23"]},{"size":"GG","values":["59","75","24"]},{"size":"XG","values":["62","77","25"]}]}'),
+      (p_company, 'Camiseta Infantil', 'Tamanhos 2 ao 14',
+       '{"columns":["Largura (cm)","Altura (cm)","Manga (cm)"],"rows":[{"size":"2","values":["30","40","13"]},{"size":"4","values":["33","44","14"]},{"size":"6","values":["36","48","15"]},{"size":"8","values":["38","52","16"]},{"size":"10","values":["41","56","17"]},{"size":"12","values":["44","60","18"]},{"size":"14","values":["46","63","19"]}]}');
+  end if;
+
+  if not exists (select 1 from public.faqs where company_id = p_company) then
+    insert into public.faqs (company_id, question, answer, sort_order) values
+      (p_company, 'Qual o pedido mínimo?', 'Depende do produto: o pedido mínimo aparece na página de cada peça.', 1),
+      (p_company, 'Qual o prazo de produção?', 'O prazo é informado no orçamento e começa a contar após a aprovação da arte.', 2),
+      (p_company, 'Como escolho o tamanho certo?', 'Use a tabela de medidas de cada produto ou o provador virtual 3D, quando disponível.', 3);
+  end if;
+end;
+$$;
+
+revoke execute on function public.setup_company(uuid, text) from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------
 -- TRIGGERS updated_at
@@ -262,7 +500,7 @@ insert into public.settings (id) values (1) on conflict (id) do nothing;
 do $$
 declare t text;
 begin
-  foreach t in array array['profiles','categories','size_chart_templates','products','quote_requests','banners','testimonials','faqs','settings']
+  foreach t in array array['plans','companies','profiles','categories','size_chart_templates','products','quote_requests','banners','testimonials','faqs','settings']
   loop
     execute format('drop trigger if exists set_updated_at on public.%I', t);
     execute format('create trigger set_updated_at before update on public.%I for each row execute function public.set_updated_at()', t);
@@ -270,98 +508,123 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------
--- PRIVILÉGIOS DE ACESSO (GRANTS) + ROW LEVEL SECURITY
+-- PRIVILÉGIOS (GRANTS)
 -- ---------------------------------------------------------------------
 grant usage on schema public to anon, authenticated, service_role;
 
-grant select on public.categories, public.products, public.banners, public.testimonials, public.faqs, public.settings to anon;
+revoke all on all tables in schema public from anon, authenticated;
+grant all on all tables in schema public to service_role;
+
+grant select on public.plans, public.categories, public.products, public.banners, public.testimonials, public.faqs, public.settings to anon;
 grant insert on public.quote_requests to anon;
 
+grant select on public.plans, public.companies to authenticated;
 grant select, insert, update, delete on
-  public.categories,
-  public.size_chart_templates,
-  public.products,
-  public.quote_requests,
-  public.banners,
-  public.testimonials,
-  public.faqs
+  public.categories, public.size_chart_templates, public.products, public.quote_requests,
+  public.banners, public.testimonials, public.faqs
 to authenticated;
-
 grant select, update on public.settings to authenticated;
-grant select, update, delete on public.profiles to authenticated;
-grant all on all tables in schema public to service_role;
+-- Perfil: o próprio usuário só altera o nome. Papel, empresa e acesso dev mudam pelo servidor (service_role).
+grant select on public.profiles to authenticated;
+grant update (full_name) on public.profiles to authenticated;
+
+grant execute on function public.current_company_id() to authenticated;
 grant execute on function public.is_staff() to authenticated;
 grant execute on function public.is_admin() to authenticated;
+grant execute on function public.is_platform_admin() to authenticated;
+grant execute on function public.company_is_live(uuid) to anon, authenticated;
+grant execute on function public.get_public_company(text) to anon, authenticated;
+grant execute on function public.is_slug_available(text) to anon, authenticated;
+grant execute on function public.increment_product_view(uuid, text) to anon, authenticated;
 
+-- ---------------------------------------------------------------------
+-- ROW LEVEL SECURITY
+-- ---------------------------------------------------------------------
+alter table public.plans                enable row level security;
+alter table public.companies            enable row level security;
 alter table public.profiles             enable row level security;
 alter table public.categories           enable row level security;
 alter table public.size_chart_templates enable row level security;
 alter table public.products             enable row level security;
+alter table public.product_view_events  enable row level security;
 alter table public.quote_requests       enable row level security;
 alter table public.banners              enable row level security;
 alter table public.testimonials         enable row level security;
 alter table public.faqs                 enable row level security;
 alter table public.settings             enable row level security;
 
--- PROFILES
-drop policy if exists "profiles_select_self_or_staff" on public.profiles;
-create policy "profiles_select_self_or_staff" on public.profiles
-  for select to authenticated using (id = auth.uid() or public.is_staff());
+-- Remove políticas antigas (versão de empresa única)
+do $$
+declare r record;
+begin
+  for r in
+    select policyname, tablename from pg_policies
+    where schemaname = 'public'
+      and tablename in ('plans','companies','profiles','categories','size_chart_templates','products','product_view_events','quote_requests','banners','testimonials','faqs','settings')
+  loop
+    execute format('drop policy if exists %I on public.%I', r.policyname, r.tablename);
+  end loop;
+end $$;
 
-drop policy if exists "profiles_update_admin" on public.profiles;
-create policy "profiles_update_admin" on public.profiles
-  for update to authenticated using (public.is_admin() or id = auth.uid())
-  with check (public.is_admin() or (id = auth.uid() and role = (select p.role from public.profiles p where p.id = auth.uid())));
+-- PLANOS: vitrine pública mostra os ativos; a gestão é feita pelo painel dev (service_role)
+create policy "plans_read" on public.plans for select using (active = true);
 
-drop policy if exists "profiles_delete_admin" on public.profiles;
-create policy "profiles_delete_admin" on public.profiles
-  for delete to authenticated using (public.is_admin());
+-- EMPRESAS: cada usuário vê a própria empresa (o site usa get_public_company)
+create policy "companies_read_own" on public.companies
+  for select to authenticated using (id = public.current_company_id());
 
--- Conteúdo público (leitura de itens ativos / staff vê tudo; escrita só staff)
+-- PERFIS: o usuário vê a si mesmo e a equipe da própria empresa; altera só o próprio nome
+create policy "profiles_read" on public.profiles
+  for select to authenticated
+  using (id = auth.uid() or (public.is_staff() and company_id = public.current_company_id()));
+create policy "profiles_update_self" on public.profiles
+  for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
+
+-- Conteúdo do site: visitantes leem o que está ativo de empresas no ar;
+-- a equipe lê e altera somente os dados da própria empresa.
 do $$
 declare t text;
 begin
   foreach t in array array['categories','products','banners','testimonials','faqs']
   loop
-    execute format('drop policy if exists "%s_public_read" on public.%I', t, t);
-    execute format('create policy "%s_public_read" on public.%I for select using (active = true or public.is_staff())', t, t);
-    execute format('drop policy if exists "%s_staff_write" on public.%I', t, t);
-    execute format('create policy "%s_staff_write" on public.%I for all to authenticated using (public.is_staff()) with check (public.is_staff())', t, t);
+    execute format('create policy "%s_public_read" on public.%I for select to anon using (active = true and public.company_is_live(company_id))', t, t);
+    execute format('create policy "%s_staff_read" on public.%I for select to authenticated using (company_id = public.current_company_id())', t, t);
+    execute format('create policy "%s_staff_write" on public.%I for all to authenticated using (public.is_staff() and company_id = public.current_company_id()) with check (public.is_staff() and company_id = public.current_company_id())', t, t);
   end loop;
 end $$;
 
--- Modelos de tabela de medidas: só staff
-drop policy if exists "size_templates_staff" on public.size_chart_templates;
 create policy "size_templates_staff" on public.size_chart_templates
-  for all to authenticated using (public.is_staff()) with check (public.is_staff());
+  for all to authenticated
+  using (public.is_staff() and company_id = public.current_company_id())
+  with check (public.is_staff() and company_id = public.current_company_id());
 
--- Orçamentos: qualquer visitante pode criar, só staff lê/edita
-drop policy if exists "quotes_public_insert" on public.quote_requests;
+-- Orçamentos: visitante cria para uma empresa no ar; só a equipe da empresa lê/edita
 create policy "quotes_public_insert" on public.quote_requests
-  for insert to anon, authenticated with check (status = 'novo');
-
-drop policy if exists "quotes_staff_select" on public.quote_requests;
+  for insert to anon, authenticated
+  with check (status = 'novo' and payment is null and public.company_is_live(company_id));
 create policy "quotes_staff_select" on public.quote_requests
-  for select to authenticated using (public.is_staff());
-
-drop policy if exists "quotes_staff_update" on public.quote_requests;
+  for select to authenticated using (public.is_staff() and company_id = public.current_company_id());
 create policy "quotes_staff_update" on public.quote_requests
-  for update to authenticated using (public.is_staff()) with check (public.is_staff());
-
-drop policy if exists "quotes_staff_delete" on public.quote_requests;
+  for update to authenticated
+  using (public.is_staff() and company_id = public.current_company_id())
+  with check (public.is_staff() and company_id = public.current_company_id());
 create policy "quotes_staff_delete" on public.quote_requests
-  for delete to authenticated using (public.is_staff());
+  for delete to authenticated using (public.is_staff() and company_id = public.current_company_id());
 
--- Configurações: leitura pública, escrita apenas admin
-drop policy if exists "settings_public_read" on public.settings;
-create policy "settings_public_read" on public.settings for select using (true);
-
-drop policy if exists "settings_admin_write" on public.settings;
+-- Configurações: leitura pública de empresas no ar; equipe lê; só admin da empresa altera
+create policy "settings_public_read" on public.settings
+  for select to anon using (public.company_is_live(company_id));
+create policy "settings_staff_read" on public.settings
+  for select to authenticated using (company_id = public.current_company_id());
 create policy "settings_admin_write" on public.settings
-  for update to authenticated using (public.is_admin()) with check (public.is_admin());
+  for update to authenticated
+  using (public.is_admin() and company_id = public.current_company_id())
+  with check (public.is_admin() and company_id = public.current_company_id());
+
+-- product_view_events: sem políticas (somente a função security definer grava)
 
 -- ---------------------------------------------------------------------
--- STORAGE (bucket público para imagens)
+-- STORAGE: bucket público "media"; cada empresa grava só na pasta <company_id>/
 -- ---------------------------------------------------------------------
 insert into storage.buckets (id, name, public)
 values ('media', 'media', true)
@@ -373,100 +636,33 @@ create policy "media_public_read" on storage.objects
 
 drop policy if exists "media_staff_insert" on storage.objects;
 create policy "media_staff_insert" on storage.objects
-  for insert to authenticated with check (bucket_id = 'media' and public.is_staff());
+  for insert to authenticated
+  with check (bucket_id = 'media' and public.is_staff() and (storage.foldername(name))[1] = public.current_company_id()::text);
 
 drop policy if exists "media_staff_update" on storage.objects;
 create policy "media_staff_update" on storage.objects
-  for update to authenticated using (bucket_id = 'media' and public.is_staff());
+  for update to authenticated
+  using (bucket_id = 'media' and public.is_staff() and (storage.foldername(name))[1] = public.current_company_id()::text);
 
 drop policy if exists "media_staff_delete" on storage.objects;
 create policy "media_staff_delete" on storage.objects
-  for delete to authenticated using (bucket_id = 'media' and public.is_staff());
-
--- =====================================================================
--- VISUALIZAÇÕES, Nº DO ORÇAMENTO E PIX
--- =====================================================================
--- ---------------------------------------------------------------------
--- 1) Visualizações: no máximo 1 por visitante (IP + navegador) por produto por dia
--- ---------------------------------------------------------------------
-create table if not exists public.product_view_events (
-  product_id  uuid not null references public.products (id) on delete cascade,
-  visitor     text not null,
-  day         date not null default current_date,
-  primary key (product_id, visitor, day)
-);
-
--- Só a função (security definer) grava aqui; ninguém lê pela API.
-alter table public.product_view_events enable row level security;
-revoke all on public.product_view_events from anon, authenticated;
-
-create or replace function public.increment_product_view(p_slug text)
-returns void
-language plpgsql
-security definer
-set search_path = public
-as $
-declare
-  v_product uuid;
-  v_headers json;
-  v_ip text;
-  v_visitor text;
-  v_rows int;
-begin
-  select id into v_product from public.products where slug = p_slug and active = true;
-  if v_product is null then
-    return;
-  end if;
-
-  -- IP real do visitante, informado pelo gateway do Supabase (não é controlado pelo navegador)
-  v_headers := coalesce(nullif(current_setting('request.headers', true), ''), '{}')::json;
-  v_ip := coalesce(
-    v_headers ->> 'cf-connecting-ip',
-    v_headers ->> 'x-real-ip',
-    split_part(coalesce(v_headers ->> 'x-forwarded-for', ''), ',', 1),
-    'desconhecido'
-  );
-  v_visitor := md5(v_ip || '|' || coalesce(v_headers ->> 'user-agent', ''));
-
-  insert into public.product_view_events (product_id, visitor)
-  values (v_product, v_visitor)
-  on conflict do nothing;
-  get diagnostics v_rows = row_count;
-
-  if v_rows > 0 then
-    update public.products set views = views + 1 where id = v_product;
-  end if;
-
-  -- Limpeza ocasional (a contagem fica em products.views; os eventos só servem para deduplicar)
-  if random() < 0.01 then
-    delete from public.product_view_events where day < current_date - 2;
-  end if;
-end;
-$;
-
-grant execute on function public.increment_product_view(text) to anon, authenticated;
+  for delete to authenticated
+  using (bucket_id = 'media' and public.is_staff() and (storage.foldername(name))[1] = public.current_company_id()::text);
+-- <<< FUNÇÕES E POLÍTICAS
 
 -- ---------------------------------------------------------------------
--- 2) Número do orçamento único
+-- PLANOS PADRÃO (editáveis no painel dev)
 -- ---------------------------------------------------------------------
-create unique index if not exists quote_requests_number_unique
-  on public.quote_requests (quote_number)
-  where quote_number is not null;
+insert into public.plans (slug, name, description, price_monthly, max_products, max_users, features, highlighted, sort_order) values
+  ('essencial', 'Essencial', 'Catálogo online com orçamento em PDF e PIX', 79, 30, 2,
+   '{"provador_3d": false, "pix": true, "analytics": false}', false, 1),
+  ('profissional', 'Profissional', 'Tudo do Essencial + provador virtual 3D e marketing', 149, 150, 5,
+   '{"provador_3d": true, "pix": true, "analytics": true}', true, 2),
+  ('empresarial', 'Empresarial', 'Produtos e usuários ilimitados para operações maiores', 299, null, null,
+   '{"provador_3d": true, "pix": true, "analytics": true}', false, 3)
+on conflict (slug) do nothing;
 
 -- ---------------------------------------------------------------------
--- 3) PIX: dados de recebimento e cobrança por orçamento
--- ---------------------------------------------------------------------
-alter table public.settings add column if not exists pix_key          text;
-alter table public.settings add column if not exists pix_name         text;
-alter table public.settings add column if not exists pix_city         text;
-alter table public.settings add column if not exists pix_deposit_pct  int not null default 50
-  check (pix_deposit_pct between 1 and 100);
-
-alter table public.quote_requests add column if not exists payment jsonb;
-
-
--- ---------------------------------------------------------------------
--- PROMOVER UM USUÁRIO A ADMINISTRADOR
--- Após criar o usuário em Authentication > Users, rode:
---   update public.profiles set role = 'admin' where email = 'seu@email.com';
+-- PRIMEIRO ACESSO
+-- Crie o superadmin da plataforma com:  npm run create-superadmin
 -- ---------------------------------------------------------------------

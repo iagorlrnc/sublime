@@ -1,21 +1,29 @@
 import type { MetadataRoute } from "next";
-import { getAllProductSlugs } from "@/lib/data";
+import { headers } from "next/headers";
+import { getAllProductSlugs, getCompanyBySlug } from "@/lib/data";
+import { landingUrl, parseHost, tenantUrl } from "@/lib/tenant";
 
+/** Sitemap por host: landing da plataforma ou site de cada empresa. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const base = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
-  const slugs = await getAllProductSlugs();
+  const h = await headers();
+  const target = parseHost(h.get("x-forwarded-host") ?? h.get("host"));
 
-  const staticRoutes: MetadataRoute.Sitemap = ["", "/produtos", "/categorias", "/perguntas-frequentes", "/sobre", "/contato", "/privacidade"].map((path) => ({
-    url: `${base}${path}`,
-    changeFrequency: "weekly",
-    priority: path === "" ? 1 : 0.8,
-  }));
+  if (target.kind === "tenant") {
+    const company = await getCompanyBySlug(target.slug);
+    if (!company || !company.is_live) return [];
+    const slugs = await getAllProductSlugs(company.id);
+    const pages = ["/", "/produtos", "/categorias", "/perguntas-frequentes", "/sobre", "/contato", "/privacidade"];
+    return [
+      ...pages.map((p) => ({ url: tenantUrl(company.slug, p), changeFrequency: "weekly" as const, priority: p === "/" ? 1 : 0.8 })),
+      ...slugs.map((s) => ({ url: tenantUrl(company.slug, `/produtos/${s}`), changeFrequency: "weekly" as const, priority: 0.7 })),
+    ];
+  }
 
-  const productRoutes: MetadataRoute.Sitemap = slugs.map((slug) => ({
-    url: `${base}/produtos/${slug}`,
-    changeFrequency: "weekly",
-    priority: 0.7,
-  }));
-
-  return [...staticRoutes, ...productRoutes];
+  if (target.kind === "landing" || target.kind === "path") {
+    return [
+      { url: landingUrl("/"), changeFrequency: "weekly", priority: 1 },
+      { url: landingUrl("/cadastro"), changeFrequency: "monthly", priority: 0.8 },
+    ];
+  }
+  return [];
 }
