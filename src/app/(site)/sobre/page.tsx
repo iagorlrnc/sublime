@@ -18,7 +18,7 @@ export default async function SobrePage() {
 
   return (
     <>
-      <section className="relative overflow-hidden bg-ink-950 py-20 text-white">
+      <section className="relative overflow-hidden bg-ink-950 py-14 sm:py-20 text-white">
         <div className="bg-grid absolute inset-0 opacity-40" />
         <div className="absolute -bottom-32 -left-20 h-96 w-96 rounded-full bg-brand-700 opacity-40 blur-3xl" />
         <div className="container-page relative max-w-3xl">
@@ -44,7 +44,7 @@ export default async function SobrePage() {
         </div>
       </section>
 
-      <section className="bg-slate-50 py-20">
+      <section className="bg-slate-50 py-14 sm:py-20">
         <div className="container-page grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {[
             { icon: Target, title: "Missão", text: "Entregar uniformes de alta qualidade que fortaleçam a identidade dos nossos clientes." },

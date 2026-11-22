@@ -243,7 +243,7 @@ export function MannequinCanvas3D({
     controls.dampingFactor = 0.07;
     controls.enablePan = false;
     controls.minDistance = 1.4;
-    controls.maxDistance = 4.6;
+    controls.maxDistance = 6;
     controls.minPolarAngle = Math.PI * 0.2;
     controls.maxPolarAngle = Math.PI * 0.53;
     controls.target.set(0, 0.96, 0);
@@ -410,7 +410,12 @@ export function MannequinCanvas3D({
     if (!controlsRef.current) return;
     const targetY = Math.max(0.6, (body.height / 100) * 0.54);
     controlsRef.current.target.set(0, targetY, 0);
-    const dist = Math.max(2.5, (body.height / 176) * 3.25);
+    // Telas estreitas (retrato): afasta a câmera para o corpo e as medidas caberem na largura
+    const aspect = cameraRef.current?.aspect ?? 1;
+    const narrowFactor = aspect < 0.8 ? Math.min(1.4, 0.8 / aspect) : 1;
+    // Palco baixo (celular): um pouco mais de respiro para as etiquetas não cobrirem a cabeça
+    const shortStage = (mountRef.current?.clientHeight ?? 600) < 420 ? 1.12 : 1;
+    const dist = Math.max(2.5, (body.height / 176) * 3.25) * narrowFactor * shortStage;
     if (cameraPreset === "front") targetCamPosRef.current = new THREE.Vector3(0, targetY + 0.12, dist);
     else if (cameraPreset === "side") targetCamPosRef.current = new THREE.Vector3(dist, targetY + 0.12, 0.25);
     else targetCamPosRef.current = new THREE.Vector3(0, targetY + 0.12, -dist);

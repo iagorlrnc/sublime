@@ -47,8 +47,19 @@
     scroll-behavior: smooth;
     -webkit-tap-highlight-color: transparent;
   }
+  html,
+  body {
+    /* evita rolagem lateral por elementos decorativos (clip não quebra o position: sticky) */
+    overflow-x: clip;
+  }
   body {
     @apply bg-white text-slate-800 antialiased;
+    overflow-wrap: break-word;
+  }
+  img,
+  video,
+  canvas {
+    max-width: 100%;
   }
   h1,
   h2,
@@ -133,6 +144,70 @@
   .table-base tbody tr {
     @apply transition-colors hover:bg-slate-50/70;
   }
+}
+
+/* Palco do manequim 3D: fixo no topo no celular (vê o corpo mudar enquanto ajusta os sliders) */
+.mannequin-stage {
+  height: 46vh;
+  height: 46svh;
+  min-height: 300px;
+  max-height: 460px;
+}
+@media (max-width: 1023px) and (min-height: 600px) {
+  .mannequin-stage {
+    position: sticky;
+    top: 4.5rem; /* altura do cabeçalho no celular */
+    z-index: 20;
+  }
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  .mannequin-stage {
+    top: 6.75rem; /* cabeçalho + barra superior */
+    height: 52vh;
+    height: 52svh;
+    max-height: 600px;
+  }
+}
+/* Celular deitado: palco quase em tela cheia, sem fixar */
+@media (max-width: 1023px) and (max-height: 599px) {
+  .mannequin-stage {
+    position: relative;
+    height: 85vh;
+    height: 85svh;
+    min-height: 260px;
+  }
+}
+@media (min-width: 1024px) {
+  .mannequin-stage {
+    position: sticky;
+    top: 7.5rem;
+    height: calc(100vh - 9rem);
+    min-height: 560px;
+    max-height: none;
+  }
+}
+
+/* Sliders confortáveis para toque */
+input[type="range"] {
+  touch-action: pan-y;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 22px;
+  width: 22px;
+  border-radius: 9999px;
+  background: var(--color-brand-700);
+  border: 3px solid #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
+}
+input[type="range"]::-moz-range-thumb {
+  height: 18px;
+  width: 18px;
+  border-radius: 9999px;
+  background: var(--color-brand-700);
+  border: 3px solid #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
 }
 
 @utility scrollbar-none {
