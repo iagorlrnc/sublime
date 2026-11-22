@@ -47,7 +47,7 @@ export function TestimonialsManager({ items }: { items: Testimonial[] }) {
             <label className="label" htmlFor="t-company">Empresa / Time / Evento</label>
             <input id="t-company" name="company" defaultValue={editing?.company ?? ""} className="input" placeholder="Ex.: Palmas Futsal" />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label className="label" htmlFor="t-rating">Nota (1 a 5)</label>
               <select id="t-rating" name="rating" defaultValue={editing?.rating ?? 5} className="input">

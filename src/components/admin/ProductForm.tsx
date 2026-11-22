@@ -347,7 +347,7 @@ export function ProductForm({ product, categories, templates, siteUrl }: Props) 
           {/* Preço e Produção */}
           <section className="card space-y-4 p-6">
             <h2 className="text-lg font-extrabold">Preço e produção</h2>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <label className="label" htmlFor="p-price">Preço (R$)</label>
                 <input
@@ -372,7 +372,7 @@ export function ProductForm({ product, categories, templates, siteUrl }: Props) 
                 />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <label className="label" htmlFor="p-min">Pedido mínimo</label>
                 <input id="p-min" name="min_quantity" type="number" min={1} defaultValue={product?.min_quantity ?? 10} className="input" />

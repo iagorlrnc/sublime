@@ -20,7 +20,7 @@ export function HeroCarousel({ banners }: { banners: Banner[] }) {
   }, [count, go]);
 
   return (
-    <section className="relative min-h-[560px] overflow-hidden bg-ink-950 lg:min-h-[640px]">
+    <section className="relative min-h-[480px] sm:min-h-[560px] overflow-hidden bg-ink-950 lg:min-h-[640px]">
       {banners.map((b, i) => (
         <div
           key={b.id}
@@ -39,7 +39,7 @@ export function HeroCarousel({ banners }: { banners: Banner[] }) {
             className="object-cover opacity-80"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-ink-950 via-ink-950/75 to-transparent" />
-          <div className="container-page relative flex min-h-[560px] items-center py-20 lg:min-h-[640px]">
+          <div className="container-page relative flex min-h-[480px] sm:min-h-[560px] items-center py-20 lg:min-h-[640px]">
             <div className="max-w-2xl">
               <h1 className="text-4xl leading-[1.05] font-black tracking-tight text-white sm:text-5xl lg:text-6xl">{b.title}</h1>
               {b.subtitle && <p className="mt-6 max-w-xl text-lg text-slate-300">{b.subtitle}</p>}

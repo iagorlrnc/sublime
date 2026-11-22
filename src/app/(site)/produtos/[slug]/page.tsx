@@ -62,8 +62,8 @@ export default async function ProductPage({ params }: { params: Params }) {
         </nav>
       </div>
 
-      <section className="py-12">
-        <div className="container-page grid gap-12 lg:grid-cols-2">
+      <section className="py-8 sm:py-12">
+        <div className="container-page grid gap-8 sm:gap-12 lg:grid-cols-2 [&>*]:min-w-0">
           <ProductGallery images={product.images} name={product.name} color={product.colors[0]?.hex} />
 
           <div>
@@ -72,10 +72,10 @@ export default async function ProductPage({ params }: { params: Params }) {
                 {product.category.name}
               </Link>
             )}
-            <h1 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">{product.name}</h1>
+            <h1 className="mt-4 text-2xl font-black tracking-tight break-words sm:text-4xl">{product.name}</h1>
             {product.short_description && <p className="mt-3 text-lg text-slate-500">{product.short_description}</p>}
 
-            <div className="mt-6 flex items-end gap-3">
+            <div className="mt-6 flex flex-wrap items-end gap-x-3 gap-y-1">
               {price ? (
                 <>
                   <span className="pb-1 text-sm font-medium text-slate-500">{product.price_note ?? "a partir de"}</span>
@@ -110,8 +110,8 @@ export default async function ProductPage({ params }: { params: Params }) {
       </section>
 
       {/* DESCRIÇÃO + TABELA DE MEDIDAS */}
-      <section className="bg-slate-50 py-16">
-        <div className="container-page grid gap-10 lg:grid-cols-[1fr_1.3fr]">
+      <section className="bg-slate-50 py-12 sm:py-16">
+        <div className="container-page grid gap-10 lg:grid-cols-[1fr_1.3fr] [&>*]:min-w-0">
           <div>
             <h2 className="flex items-center gap-2 text-2xl font-extrabold">
               <Layers className="h-6 w-6 text-brand-700" /> Descrição do produto
@@ -137,7 +137,7 @@ export default async function ProductPage({ params }: { params: Params }) {
 
       {/* ORÇAMENTO */}
       <section id="orcamento" className="scroll-mt-24 py-16">
-        <div className="container-page grid gap-10 lg:grid-cols-[1fr_1.4fr]">
+        <div className="container-page grid gap-10 lg:grid-cols-[1fr_1.4fr] [&>*]:min-w-0">
           <div>
             <span className="eyebrow">Orçamento sem compromisso</span>
             <h2 className="section-title mt-4">Gostou deste produto?</h2>

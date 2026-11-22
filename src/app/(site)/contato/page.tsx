@@ -33,8 +33,8 @@ export default async function ContatoPage() {
         </div>
       </section>
 
-      <section className="py-16">
-        <div className="container-page grid gap-10 lg:grid-cols-[1fr_1.5fr]">
+      <section className="py-10 sm:py-16">
+        <div className="container-page grid gap-10 lg:grid-cols-[1fr_1.5fr] [&>*]:min-w-0">
           <div className="space-y-4">
             {items.map(({ icon: Icon, label, value, href }) => {
               const content = (
@@ -42,18 +42,18 @@ export default async function ContatoPage() {
                   <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-700 transition group-hover:bg-brand-700 group-hover:text-white">
                     <Icon className="h-5 w-5" />
                   </span>
-                  <span>
+                  <span className="min-w-0">
                     <span className="block text-xs font-semibold text-slate-500 uppercase">{label}</span>
-                    <span className="block font-semibold text-slate-900">{value}</span>
+                    <span className="block font-semibold break-words text-slate-900">{value}</span>
                   </span>
                 </>
               );
               return href ? (
-                <a key={label} href={href} target="_blank" rel="noopener noreferrer" className="group card flex items-center gap-4 p-5 transition hover:border-brand-200 hover:shadow-md">
+                <a key={label} href={href} target="_blank" rel="noopener noreferrer" className="group card flex items-center gap-3 p-4 sm:gap-4 sm:p-5 transition hover:border-brand-200 hover:shadow-md">
                   {content}
                 </a>
               ) : (
-                <div key={label} className="group card flex items-center gap-4 p-5">{content}</div>
+                <div key={label} className="group card flex items-center gap-3 p-4 sm:gap-4 sm:p-5">{content}</div>
               );
             })}
           </div>

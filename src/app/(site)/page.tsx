@@ -50,7 +50,7 @@ export default async function HomePage() {
           <Image src="/images/hero.jpg" alt="Equipe vestindo uniformes 63 Uniformes" fill priority sizes="100vw" className="object-cover object-right opacity-80" />
           <div className="absolute inset-0 bg-gradient-to-r from-ink-950 via-ink-950/85 to-brand-900/10" />
           <div className="bg-grid absolute inset-0 opacity-30" />
-          <div className="container-page relative grid min-h-[560px] items-center py-20 lg:min-h-[640px]">
+          <div className="container-page relative grid min-h-[480px] sm:min-h-[560px] items-center py-20 lg:min-h-[640px]">
             <div className="max-w-2xl animate-fade-up">
               <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-xs font-bold tracking-wider text-brand-100 uppercase ring-1 ring-white/20 backdrop-blur">
                 <BadgeCheck className="h-4 w-4 text-sky-300" /> {settings.tagline}
@@ -97,7 +97,7 @@ export default async function HomePage() {
       </section>
 
       {/* CATEGORIAS */}
-      <section id="categorias" className="scroll-mt-24 py-24">
+      <section id="categorias" className="scroll-mt-24 py-16 sm:py-24">
         <div className="container-page">
           <div className="mx-auto max-w-2xl text-center">
             <span className="eyebrow">Nossas linhas</span>
@@ -134,7 +134,7 @@ export default async function HomePage() {
       </section>
 
       {/* DESTAQUES */}
-      <section className="bg-slate-50 py-24">
+      <section className="bg-slate-50 py-16 sm:py-24">
         <div className="container-page">
           <div className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-end">
             <div>
@@ -155,7 +155,7 @@ export default async function HomePage() {
       </section>
 
       {/* TÉCNICAS */}
-      <section className="py-24">
+      <section className="overflow-x-clip py-16 sm:py-24">
         <div className="container-page grid items-center gap-14 lg:grid-cols-2">
           <div>
             <span className="eyebrow">Personalização</span>
@@ -195,7 +195,7 @@ export default async function HomePage() {
       </section>
 
       {/* COMO FUNCIONA */}
-      <section className="relative overflow-hidden bg-brand-800 py-24 text-white">
+      <section className="relative overflow-hidden bg-brand-800 py-16 sm:py-24 text-white">
         <div className="bg-grid absolute inset-0 opacity-50" />
         <div className="container-page relative">
           <div className="mx-auto max-w-2xl text-center">
@@ -221,7 +221,7 @@ export default async function HomePage() {
 
       {/* DEPOIMENTOS */}
       {testimonials.length > 0 && (
-        <section className="py-24">
+        <section className="overflow-x-clip py-16 sm:py-24">
           <div className="container-page">
             <div className="mx-auto max-w-2xl text-center">
               <span className="eyebrow">Depoimentos</span>
@@ -254,7 +254,7 @@ export default async function HomePage() {
 
       {/* FAQ */}
       {faqs.length > 0 && (
-        <section id="faq" className="scroll-mt-24 bg-slate-50 py-24">
+        <section id="faq" className="scroll-mt-24 bg-slate-50 py-16 sm:py-24">
           <div className="container-page grid gap-12 lg:grid-cols-[1fr_1.5fr]">
             <div>
               <span className="eyebrow">Dúvidas</span>
@@ -280,9 +280,9 @@ export default async function HomePage() {
       )}
 
       {/* CTA */}
-      <section className="py-24">
+      <section className="overflow-x-clip py-16 sm:py-24">
         <div className="container-page">
-          <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-brand-700 via-brand-800 to-ink-950 px-8 py-16 text-center shadow-2xl sm:px-16">
+          <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-brand-700 via-brand-800 to-ink-950 px-6 py-12 text-center shadow-2xl sm:px-16 sm:py-16">
             <div className="bg-grid absolute inset-0 opacity-40" />
             <div className="relative mx-auto max-w-2xl">
               <h2 className="font-display text-3xl font-black text-white sm:text-4xl">Vamos criar o uniforme da sua equipe?</h2>
