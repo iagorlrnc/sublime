@@ -72,6 +72,33 @@ export interface Product {
 
 export type QuoteStatus = "novo" | "em_andamento" | "orcamento_enviado" | "fechado" | "perdido";
 
+/** Quantidade pedida de um tamanho dentro de um item do orçamento. */
+export interface QuoteSizeQty {
+  size: string;
+  quantity: number;
+}
+
+/** Item de um orçamento com vários produtos (carrinho de orçamento). */
+export interface QuoteItem {
+  product_id: string | null;
+  product_slug: string | null;
+  product_name: string;
+  fabric: string | null;
+  color: string | null;
+  sizes: QuoteSizeQty[];
+  quantity: number;
+  unit_price: number | null;
+}
+
+export type QuoteDelivery = "retirada" | "envio";
+
+export interface QuotePreferences {
+  customization?: string[];
+  customization_other?: string | null;
+  payment_methods?: string[];
+  delivery?: QuoteDelivery | null;
+}
+
 export interface QuoteRequest {
   id: string;
   name: string;
@@ -88,6 +115,13 @@ export interface QuoteRequest {
   notes: string | null;
   created_at: string;
   updated_at?: string;
+  /** Campos do orçamento com vários itens (podem faltar em pedidos antigos). */
+  quote_number?: string | null;
+  document?: string | null;
+  address?: string | null;
+  city?: string | null;
+  items?: QuoteItem[] | null;
+  preferences?: QuotePreferences | null;
 }
 
 export interface Banner {

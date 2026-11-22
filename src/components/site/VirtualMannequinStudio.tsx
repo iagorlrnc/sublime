@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   Check,
   CheckCircle2,
+  ClipboardPlus,
   Flame,
   RotateCcw,
   RotateCw,
@@ -17,6 +18,7 @@ import {
 } from "lucide-react";
 import type { CameraPreset } from "@/components/site/MannequinCanvas3D";
 import { WhatsAppIcon } from "@/components/icons";
+import { useQuoteCart } from "@/components/site/QuoteCartProvider";
 import {
   BODY_PRESETS,
   INFANTIL_PRESETS,
@@ -158,6 +160,7 @@ export function VirtualMannequinStudio({ product, whatsapp, storeName }: Props) 
     return fromChart.length ? fromChart : ["P", "M", "G", "GG", "XG"];
   }, [product]);
 
+  const { add: addToQuote } = useQuoteCart();
   const [step, setStep] = useState<"body" | "tryon">("body");
   const [body, setBody] = useState<BodyMeasurements>(() => getDefaultBody("masculino", kids));
   const [selectedSize, setSelectedSize] = useState<string>(availableSizes[Math.floor(availableSizes.length / 2)] ?? "M");
@@ -711,7 +714,14 @@ export function VirtualMannequinStudio({ product, whatsapp, storeName }: Props) 
               </div>
 
               {/* Ações finais */}
-              <div className="flex flex-col gap-3 pb-2 sm:flex-row sm:pb-0">
+              <div className="flex flex-col gap-3 pb-2 sm:flex-row sm:flex-wrap sm:pb-0">
+                <button
+                  type="button"
+                  onClick={() => addToQuote({ product, color: product.colors.length ? selectedColor.name : null, size: selectedSize, quantity: 1 })}
+                  className="btn btn-primary btn-lg w-full sm:flex-1"
+                >
+                  <ClipboardPlus className="h-5 w-5" /> Adicionar {selectedSize} ao orçamento
+                </button>
                 <a
                   href={whatsappLink(whatsapp, waMessage)}
                   target="_blank"

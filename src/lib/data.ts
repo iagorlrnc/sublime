@@ -5,10 +5,11 @@ import {
   DEMO_CATEGORIES,
   DEMO_FAQS,
   DEMO_PRODUCTS,
+  DEMO_QUOTES,
   DEMO_SETTINGS,
   DEMO_TESTIMONIALS,
 } from "./demo-data";
-import type { Banner, Category, Faq, Product, Settings, Testimonial } from "./types";
+import type { Banner, Category, Faq, Product, QuoteRequest, Settings, Testimonial } from "./types";
 
 /**
  * Camada de dados do site público.
@@ -225,4 +226,26 @@ export async function getAllProductSlugs(): Promise<string[]> {
   } catch {
     return DEMO_PRODUCTS.map((p) => p.slug);
   }
+}
+
+/* ------------------------------------------------------------------ ORÇAMENTOS (modo demonstração)
+ * Sem Supabase, os orçamentos enviados ficam em memória enquanto o servidor estiver rodando. */
+
+const demoQuoteStore = globalThis as unknown as { __demoQuotes?: QuoteRequest[] };
+
+function demoQuotes() {
+  demoQuoteStore.__demoQuotes ??= [...DEMO_QUOTES];
+  return demoQuoteStore.__demoQuotes;
+}
+
+export function saveDemoQuote(quote: QuoteRequest) {
+  demoQuotes().unshift(quote);
+}
+
+export function getDemoQuotes(): QuoteRequest[] {
+  return demoQuotes();
+}
+
+export function getDemoQuote(id: string): QuoteRequest | null {
+  return demoQuotes().find((q) => q.id === id) ?? null;
 }

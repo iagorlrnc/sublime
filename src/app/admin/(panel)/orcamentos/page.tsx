@@ -5,6 +5,7 @@ import { QuoteRowActions } from "@/components/admin/RowControls";
 import { EmptyState, PageHeader } from "@/components/admin/ui";
 import { WhatsAppIcon } from "@/components/icons";
 import { adminHref, getAdminPrefix } from "@/lib/admin-path";
+import { formatSizeGrid, quoteItemsLabel, quoteItemsOf, quoteNumberOf } from "@/lib/quote";
 import { createClient } from "@/lib/supabase/server";
 import type { QuoteRequest, QuoteStatus } from "@/lib/types";
 import { QUOTE_STATUS, cn, formatDate, formatPhone, whatsappLink } from "@/lib/utils";
@@ -109,6 +110,8 @@ export default async function QuotesPage({ searchParams }: { searchParams: Searc
               </thead>
               <tbody>
                 {quotes.map((q) => {
+                  const items = quoteItemsOf(q);
+                  const pieces = items.reduce((sum, i) => sum + i.quantity, 0);
                   const replyMsg = `Olá, ${q.name}! Recebemos seu pedido de orçamento na Sublime${q.product_name ? ` referente a "${q.product_name}"` : ""}. Como posso ajudar?`;
                   const customerWa = whatsappLink(q.phone.startsWith("55") ? q.phone : `55${q.phone.replace(/\D/g, "")}`, replyMsg);
                   return (
@@ -131,10 +134,19 @@ export default async function QuotesPage({ searchParams }: { searchParams: Searc
                         {q.email && <p className="text-xs text-slate-500">{q.email}</p>}
                       </td>
                       <td className="max-w-xs">
-                        <p className="truncate text-sm font-semibold text-slate-800">{q.product_name || "Orçamento geral"}</p>
+                        <p className="truncate text-sm font-semibold text-slate-800">{quoteItemsLabel(items)}</p>
                         <p className="truncate text-xs text-slate-500">
-                          {[q.quantity ? `${q.quantity} pçs` : null, q.sizes ? `Tam.: ${q.sizes}` : null].filter(Boolean).join(" · ") || q.message || "—"}
+                          {items.length > 1
+                            ? `${items.length} itens · ${pieces} pçs`
+                            : [
+                                pieces ? `${pieces} pçs` : null,
+                                items[0]?.color ? `Cor: ${items[0].color}` : null,
+                                items[0] ? `Tam.: ${formatSizeGrid(items[0].sizes, ", ")}` : null,
+                              ]
+                                .filter(Boolean)
+                                .join(" · ") || q.message || "—"}
                         </p>
+                        {q.quote_number && <p className="font-mono text-[11px] text-slate-400">{quoteNumberOf(q)}</p>}
                       </td>
                       <td>
                         <QuoteStatusSelect id={q.id} status={q.status} />
