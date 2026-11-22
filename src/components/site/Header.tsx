@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { Menu, X, Phone } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { WhatsAppIcon } from "@/components/icons";
+import { QuoteCartButton } from "@/components/site/QuoteCartWidgets";
 import { cn } from "@/lib/utils";
 
 const NAV = [
@@ -70,7 +71,8 @@ export function Header({ whatsappUrl, phone }: { whatsappUrl: string; phone?: st
           ))}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1 sm:gap-2">
+          <QuoteCartButton />
           <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="btn btn-whatsapp hidden sm:inline-flex">
             <WhatsAppIcon className="h-4 w-4" />
             Solicitar orçamento

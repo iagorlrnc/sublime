@@ -1,4 +1,4 @@
-import type { Banner, Category, Faq, Product, Settings, SizeChart, Testimonial } from "./types";
+import type { Banner, Category, Faq, Product, QuoteRequest, Settings, SizeChart, Testimonial } from "./types";
 
 /**
  * Dados de demonstração usados quando o Supabase ainda não foi configurado.
@@ -326,3 +326,53 @@ export const DEMO_SETTINGS: Settings = {
   stats_pieces: "+50 mil",
   stats_followers: "+16 mil",
 };
+
+/** Exemplo de orçamento com vários itens (modo demonstração). */
+export const DEMO_QUOTES: QuoteRequest[] = [
+  {
+    id: "00000000-0000-4000-8000-000000000001",
+    quote_number: "ORC-261122-DEMO",
+    name: "Maria Souza",
+    phone: "(63) 98888-7777",
+    email: "maria@empresa.com.br",
+    company: "Empresa Exemplo Ltda",
+    document: "12345678000190",
+    address: "Quadra 104 Norte, Av. LO-02, 10",
+    city: "Palmas - TO",
+    product_id: null,
+    product_name: "Camiseta Personalizada Algodão +1 item",
+    quantity: 45,
+    sizes: null,
+    message: "Precisamos da logo no peito e nas costas.",
+    source: "site_carrinho",
+    status: "novo",
+    notes: null,
+    created_at: "2026-11-22T13:00:00.000Z",
+    items: [
+      {
+        product_id: "p1",
+        product_slug: "camiseta-personalizada-algodao",
+        product_name: "Camiseta Personalizada Algodão",
+        fabric: "100% algodão fio 30.1 penteado",
+        color: "Azul Royal",
+        sizes: [
+          { size: "M", quantity: 15 },
+          { size: "G", quantity: 15 },
+        ],
+        quantity: 30,
+        unit_price: 29.9,
+      },
+      {
+        product_id: "p2",
+        product_slug: null,
+        product_name: "Camisa Polo Piquet",
+        fabric: null,
+        color: "Branco",
+        sizes: [{ size: "G", quantity: 15 }],
+        quantity: 15,
+        unit_price: null,
+      },
+    ],
+    preferences: { customization: ["Bordado"], payment_methods: ["PIX"], delivery: "retirada" },
+  },
+];

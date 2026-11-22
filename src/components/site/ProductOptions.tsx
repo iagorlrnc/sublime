@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRight, Check, FileText, Minus, Plus, Ruler } from "lucide-react";
+import { ArrowRight, Check, ClipboardPlus, FileText, Minus, Plus, Ruler } from "lucide-react";
 import { WhatsAppIcon } from "@/components/icons";
+import { useQuoteCart } from "@/components/site/QuoteCartProvider";
 import type { Product } from "@/lib/types";
 import { cn, whatsappLink } from "@/lib/utils";
 
@@ -16,6 +17,7 @@ export function ProductOptions({ product, whatsapp, storeName }: { product: Prod
   const [size, setSize] = useState("");
   const [qty, setQty] = useState(Math.max(product.min_quantity ?? 1, 1));
   const [pageUrl, setPageUrl] = useState("");
+  const { add, count, ready } = useQuoteCart();
 
   useEffect(() => setPageUrl(window.location.href), []);
 
@@ -153,13 +155,31 @@ export function ProductOptions({ product, whatsapp, storeName }: { product: Prod
         </span>
       </Link>
 
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <a href={whatsappLink(whatsapp, message)} target="_blank" rel="noopener noreferrer" className="btn btn-whatsapp btn-lg flex-1">
-          <WhatsAppIcon className="h-5 w-5" /> Pedir pelo WhatsApp
-        </a>
-        <button type="button" onClick={() => scrollToSection("orcamento")} className="btn btn-secondary btn-lg flex-1">
-          <FileText className="h-5 w-5" /> Solicitar orçamento
+      <div className="space-y-3">
+        <button
+          type="button"
+          onClick={() => add({ product, color: color || null, size: size || null, quantity: qty })}
+          className="btn btn-primary btn-lg w-full"
+        >
+          <ClipboardPlus className="h-5 w-5" /> Adicionar ao orçamento
         </button>
+        {product.sizes.length > 0 && !size && (
+          <p className="text-center text-xs text-slate-500">Sem tamanho selecionado, o item entra como &quot;A definir&quot; — dá para ajustar a grade no orçamento.</p>
+        )}
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <a href={whatsappLink(whatsapp, message)} target="_blank" rel="noopener noreferrer" className="btn btn-whatsapp btn-lg flex-1">
+            <WhatsAppIcon className="h-5 w-5" /> Pedir pelo WhatsApp
+          </a>
+          {ready && count > 0 ? (
+            <Link href="/orcamento" className="btn btn-secondary btn-lg flex-1">
+              <FileText className="h-5 w-5" /> Ver orçamento ({count})
+            </Link>
+          ) : (
+            <button type="button" onClick={() => scrollToSection("orcamento")} className="btn btn-secondary btn-lg flex-1">
+              <FileText className="h-5 w-5" /> Solicitar orçamento
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

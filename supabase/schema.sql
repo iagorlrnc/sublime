@@ -172,11 +172,27 @@ create table if not exists public.quote_requests (
   status        text not null default 'novo'
                 check (status in ('novo', 'em_andamento', 'orcamento_enviado', 'fechado', 'perdido')),
   notes         text,
+  quote_number  text,
+  document      text,
+  address       text,
+  city          text,
+  items         jsonb not null default '[]'::jsonb,
+  preferences   jsonb not null default '{}'::jsonb,
   created_at    timestamptz not null default now(),
   updated_at    timestamptz not null default now()
 );
 
+-- Migração: orçamento com vários itens (carrinho de orçamento).
+-- Seguro para rodar novamente em bancos já existentes.
+alter table public.quote_requests add column if not exists quote_number text;
+alter table public.quote_requests add column if not exists document     text;
+alter table public.quote_requests add column if not exists address      text;
+alter table public.quote_requests add column if not exists city         text;
+alter table public.quote_requests add column if not exists items        jsonb not null default '[]'::jsonb;
+alter table public.quote_requests add column if not exists preferences  jsonb not null default '{}'::jsonb;
+
 create index if not exists quote_requests_status_idx on public.quote_requests (status);
+create index if not exists quote_requests_number_idx on public.quote_requests (quote_number);
 create index if not exists quote_requests_created_idx on public.quote_requests (created_at desc);
 
 -- ---------------------------------------------------------------------
