@@ -21,6 +21,32 @@ import type { QuoteItem, QuotePreferences, QuoteRequest, QuoteSizeQty, Settings 
 
 export type QuoteFormState = { status: "idle" | "success" | "error"; message?: string };
 
+/**
+ * Empresa dona dos orçamentos quando o banco usa o schema com várias empresas (company_id):
+ * nesse schema a regra de segurança só aceita orçamento de uma empresa "no ar".
+ * Em banco de empresa única a função não existe e o orçamento segue sem company_id.
+ */
+let quoteCompanyId: Promise<string | null> | null = null;
+function getQuoteCompanyId(): Promise<string | null> {
+  quoteCompanyId ??= (async () => {
+    const slug = process.env.COMPANY_SLUG || "63uniformes";
+    const { data, error } = await createPublicClient().rpc("get_public_company", { p_slug: slug });
+    const company = Array.isArray(data) ? data[0] : data;
+    if (error || !company?.id) return null;
+    return String(company.id);
+  })().catch(() => null);
+  // não guarda falhas: tenta de novo na próxima requisição
+  quoteCompanyId.then((id) => {
+    if (!id) quoteCompanyId = null;
+  });
+  return quoteCompanyId;
+}
+
+async function withCompany<T extends Record<string, unknown>>(row: T): Promise<T & { company_id?: string }> {
+  const companyId = await getQuoteCompanyId();
+  return companyId ? { ...row, company_id: companyId } : row;
+}
+
 export async function submitQuote(_prev: QuoteFormState, formData: FormData): Promise<QuoteFormState> {
   // honeypot anti-spam
   if (String(formData.get("website") ?? "").length > 0) return { status: "success", message: "Recebido!" };
@@ -55,7 +81,7 @@ export async function submitQuote(_prev: QuoteFormState, formData: FormData): Pr
   const id = crypto.randomUUID();
   const { error } = await createPublicClient()
     .from("quote_requests")
-    .insert({
+    .insert(await withCompany({
       id,
       name,
       phone,
@@ -68,7 +94,7 @@ export async function submitQuote(_prev: QuoteFormState, formData: FormData): Pr
       product_name: productName,
       source,
       status: "novo",
-    });
+    }));
 
   if (error) {
     console.error("submitQuote", error);
@@ -235,8 +261,9 @@ export async function submitQuoteCart(payload: QuoteCartPayload): Promise<QuoteC
   }
 
   // anon só tem permissão de INSERT (sem SELECT), por isso o id é gerado aqui.
-  const { created_at: _createdAt, ...row } = quote;
+  const { created_at: _createdAt, ...quoteRow } = quote;
   void _createdAt;
+  const row = await withCompany(quoteRow);
   const supabase = createPublicClient();
   let { error } = await supabase.from("quote_requests").insert(row);
 
@@ -263,7 +290,7 @@ export async function submitQuoteCart(payload: QuoteCartPayload): Promise<QuoteC
     ]
       .filter(Boolean)
       .join("\n");
-    ({ error } = await supabase.from("quote_requests").insert({
+    ({ error } = await supabase.from("quote_requests").insert(await withCompany({
       id: quote.id,
       name,
       phone,
@@ -276,7 +303,7 @@ export async function submitQuoteCart(payload: QuoteCartPayload): Promise<QuoteC
       message: legacyMessage,
       source: quote.source,
       status: "novo",
-    }));
+    })));
   }
 
   if (error) {
