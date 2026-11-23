@@ -161,6 +161,24 @@ export interface Testimonial {
   sort_order: number;
 }
 
+export interface GalleryCategory {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  sort_order: number;
+  active: boolean;
+}
+
+export interface GalleryPhoto {
+  id: string;
+  category_id: string;
+  image_url: string;
+  caption: string | null;
+  sort_order: number;
+  active: boolean;
+}
+
 export interface Faq {
   id: string;
   question: string;

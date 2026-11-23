@@ -8,6 +8,7 @@ import {
   FolderTree,
   Gauge,
   HelpCircle,
+  Camera,
   Images,
   LogOut,
   Menu,
@@ -51,6 +52,7 @@ const GROUPS = [
     title: "Conteúdo do site",
     items: [
       { href: "/banners", label: "Banners", icon: Images },
+      { href: "/galeria", label: "Galeria de fotos", icon: Camera },
       { href: "/depoimentos", label: "Depoimentos", icon: Star },
       { href: "/faq", label: "Perguntas frequentes", icon: HelpCircle },
     ],

@@ -1,4 +1,4 @@
-import type { Banner, Category, Faq, Product, QuoteRequest, Settings, SizeChart, Testimonial } from "./types";
+import type { Banner, Category, Faq, GalleryCategory, GalleryPhoto, Product, QuoteRequest, Settings, SizeChart, Testimonial } from "./types";
 
 /**
  * Dados de demonstração usados quando o Supabase ainda não foi configurado.
@@ -295,6 +295,18 @@ export const DEMO_TESTIMONIALS: Testimonial[] = [
   { id: "t1", name: "Carlos Henrique", company: "Torneio de Pesca do Lago", content: "As camisas de pesca ficaram sensacionais! Tecido leve, proteção UV de verdade e a estampa ficou idêntica à arte. Já fechamos o próximo torneio.", rating: 5, avatar_url: null, active: true, sort_order: 1 },
   { id: "t2", name: "Juliana Martins", company: "Clínica Vida & Saúde", content: "Atendimento rápido e muito profissional. Os uniformes da equipe ficaram lindos e o bordado tem acabamento impecável.", rating: 5, avatar_url: null, active: true, sort_order: 2 },
   { id: "t3", name: "Rafael Souza", company: "Palmas Futsal", content: "Melhor custo-benefício de Palmas. Uniforme completo com nome e número, entregue antes do prazo. Recomendo demais!", rating: 5, avatar_url: null, active: true, sort_order: 3 },
+];
+
+/** Galeria de demonstração (fotos já existentes em /public/images). */
+export const DEMO_GALLERY_CATEGORIES: GalleryCategory[] = [
+  { id: "g1", name: "Camisetas personalizadas", slug: "camisetas-personalizadas", description: "Peças entregues para empresas, eventos e igrejas.", sort_order: 1, active: true },
+  { id: "g2", name: "Uniformes profissionais", slug: "uniformes-profissionais", description: "Polos e camisas bordadas para equipes.", sort_order: 2, active: true },
+];
+
+export const DEMO_GALLERY_PHOTOS: GalleryPhoto[] = [
+  { id: "p1", category_id: "g1", image_url: "/images/camiseta-personalizada.png", caption: "Camiseta personalizada em algodão", sort_order: 1, active: true },
+  { id: "p2", category_id: "g1", image_url: "/images/hero.jpg", caption: "Equipe com os uniformes do evento", sort_order: 2, active: true },
+  { id: "p3", category_id: "g2", image_url: "/images/polo-empresarial.png", caption: "Polo empresarial com bordado", sort_order: 1, active: true },
 ];
 
 export const DEMO_FAQS: Faq[] = [

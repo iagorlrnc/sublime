@@ -49,14 +49,14 @@ export default async function CategoriasPage() {
               </Link>
             </div>
           ) : (
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3">
               {categories.map((c, i) => {
                 const count = countBySlug.get(c.slug) ?? 0;
                 return (
                   <Link
                     key={c.id}
                     href={`/produtos?categoria=${c.slug}`}
-                    className="group relative flex aspect-[4/3] flex-col justify-end overflow-hidden rounded-3xl bg-ink-900 p-6"
+                    className="group relative flex aspect-[3/4] flex-col justify-end overflow-hidden rounded-2xl bg-ink-900 p-4 sm:aspect-[4/3] sm:rounded-3xl sm:p-6"
                   >
                     <ProductImage
                       src={c.image_url}
@@ -66,12 +66,12 @@ export default async function CategoriasPage() {
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-ink-950 via-ink-950/50 to-transparent" />
                     <div className="relative">
-                      <span className="inline-flex rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-bold text-white backdrop-blur">
+                      <span className="inline-flex rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-bold sm:px-2.5 sm:text-xs text-white backdrop-blur">
                         {count} {count === 1 ? "produto" : "produtos"}
                       </span>
-                      <h2 className="mt-3 text-2xl font-extrabold text-white">{c.name}</h2>
-                      {c.description && <p className="mt-2 line-clamp-2 text-sm text-slate-300">{c.description}</p>}
-                      <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-sky-300">
+                      <h2 className="mt-2 text-base leading-tight font-extrabold text-white sm:mt-3 sm:text-2xl">{c.name}</h2>
+                      {c.description && <p className="mt-2 hidden text-sm text-slate-300 sm:line-clamp-2">{c.description}</p>}
+                      <span className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-sky-300 sm:mt-4 sm:text-sm">
                         Ver produtos <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                       </span>
                     </div>
