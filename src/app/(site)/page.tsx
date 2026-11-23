@@ -21,6 +21,7 @@ import { InstagramIcon, WhatsAppIcon } from "@/components/icons";
 import { HeroCarousel } from "@/components/site/HeroCarousel";
 import { getBanners, getCategories, getFaqs, getFeaturedProducts, getGallery, getSettings, getTestimonials } from "@/lib/data";
 import { whatsappLink } from "@/lib/utils";
+import type { Testimonial } from "@/lib/types";
 import camisetaImg from "../../../public/images/camiseta-personalizada.png";
 import poloImg from "../../../public/images/polo-empresarial.png";
 
@@ -270,25 +271,26 @@ export default async function HomePage() {
               <span className="eyebrow">Depoimentos</span>
               <h2 className="section-title mt-4">Quem veste, recomenda</h2>
             </div>
-            <div className="mt-14 grid gap-6 md:grid-cols-3">
-              {testimonials.map((t) => (
-                <figure key={t.id} className="flex flex-col rounded-3xl border border-slate-200 bg-white p-7 shadow-sm">
-                  <div className="flex gap-0.5">
-                    {Array.from({ length: 5 }).map((_, i) => (
-                      <Star key={i} className={`h-4 w-4 ${i < t.rating ? "fill-amber-400 text-amber-400" : "text-slate-300"}`} />
-                    ))}
+            {/* Celular: carrossel automático e lento (pausa ao tocar) */}
+            <div className="relative -mx-4 mt-10 overflow-hidden motion-reduce:overflow-x-auto md:hidden" aria-label="Depoimentos de clientes">
+              <div
+                className="flex w-max animate-marquee hover:[animation-play-state:paused] active:[animation-play-state:paused] motion-reduce:animate-none"
+                style={{ animationDuration: `${Math.max(testimonials.length, 2) * 12}s` }}
+              >
+                {[...testimonials, ...testimonials].map((t, i) => (
+                  <div key={`${t.id}-${i}`} className="w-[80vw] max-w-sm shrink-0 pl-4" aria-hidden={i >= testimonials.length}>
+                    <TestimonialCard t={t} />
                   </div>
-                  <blockquote className="mt-4 flex-1 leading-relaxed text-slate-600">“{t.content}”</blockquote>
-                  <figcaption className="mt-6 flex items-center gap-3">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-100 font-bold text-brand-700">
-                      {t.name.charAt(0)}
-                    </span>
-                    <span>
-                      <span className="block font-bold text-slate-900">{t.name}</span>
-                      {t.company && <span className="block text-sm text-slate-500">{t.company}</span>}
-                    </span>
-                  </figcaption>
-                </figure>
+                ))}
+              </div>
+              <div className="pointer-events-none absolute inset-y-0 left-0 w-6 bg-gradient-to-r from-white to-transparent" />
+              <div className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-white to-transparent" />
+            </div>
+
+            {/* Tablet e desktop: grade */}
+            <div className="mt-14 hidden gap-6 md:grid md:grid-cols-3">
+              {testimonials.map((t) => (
+                <TestimonialCard key={t.id} t={t} />
               ))}
             </div>
           </div>
@@ -350,5 +352,27 @@ export default async function HomePage() {
         </div>
       </section>
     </>
+  );
+}
+
+function TestimonialCard({ t }: { t: Testimonial }) {
+  return (
+    <figure className="flex h-full flex-col rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7">
+      <div className="flex gap-0.5">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <Star key={i} className={`h-4 w-4 ${i < t.rating ? "fill-amber-400 text-amber-400" : "text-slate-300"}`} />
+        ))}
+      </div>
+      <blockquote className="mt-4 flex-1 leading-relaxed text-slate-600">“{t.content}”</blockquote>
+      <figcaption className="mt-6 flex items-center gap-3">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-100 font-bold text-brand-700">
+          {t.name.charAt(0)}
+        </span>
+        <span>
+          <span className="block font-bold text-slate-900">{t.name}</span>
+          {t.company && <span className="block text-sm text-slate-500">{t.company}</span>}
+        </span>
+      </figcaption>
+    </figure>
   );
 }
