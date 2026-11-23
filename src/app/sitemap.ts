@@ -5,7 +5,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
   const slugs = await getAllProductSlugs();
 
-  const staticRoutes: MetadataRoute.Sitemap = ["", "/produtos", "/categorias", "/perguntas-frequentes", "/sobre", "/contato"].map((path) => ({
+  const staticRoutes: MetadataRoute.Sitemap = ["", "/produtos", "/categorias", "/galeria", "/perguntas-frequentes", "/sobre", "/contato"].map((path) => ({
     url: `${base}${path}`,
     changeFrequency: "weekly",
     priority: path === "" ? 1 : 0.8,

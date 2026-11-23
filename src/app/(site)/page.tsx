@@ -22,22 +22,28 @@ import { HeroCarousel } from "@/components/site/HeroCarousel";
 import heroBg from "../../../public/images/hero.png";
 import camisetaImg from "../../../public/images/camiseta-personalizada.png";
 import poloImg from "../../../public/images/polo-empresarial.png";
-import { getBanners, getCategories, getFaqs, getFeaturedProducts, getSettings, getTestimonials } from "@/lib/data";
+import { getBanners, getCategories, getFaqs, getFeaturedProducts, getGallery, getSettings, getTestimonials } from "@/lib/data";
 import { whatsappLink } from "@/lib/utils";
+import type { Testimonial } from "@/lib/types";
 
 export const revalidate = 60;
 
 const CATEGORY_COLORS = ["#111111", "#3F3F46", "#27272A", "#52525B", "#18181B", "#71717A"];
 
 export default async function HomePage() {
-  const [settings, categories, featured, testimonials, faqs, banners] = await Promise.all([
+  const [settings, categories, featured, testimonials, faqs, banners, gallery] = await Promise.all([
     getSettings(),
     getCategories(),
     getFeaturedProducts(8),
     getTestimonials(),
     getFaqs(),
     getBanners(),
+    getGallery(),
   ]);
+
+  const galleryPreview = gallery
+    .flatMap((c) => c.photos.map((p) => ({ ...p, categoryName: c.name })))
+    .slice(0, 8);
 
   const wa = whatsappLink(settings.whatsapp, `Olá, ${settings.store_name}! Gostaria de solicitar um orçamento.`);
 
@@ -106,12 +112,12 @@ export default async function HomePage() {
               Do time de futebol ao torneio de pesca, da sua empresa ao evento da família — temos a peça certa.
             </p>
           </div>
-          <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-14 grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
             {categories.map((c, i) => (
               <Link
                 key={c.id}
                 href={`/produtos?categoria=${c.slug}`}
-                className="group relative flex aspect-[3/4] flex-col justify-end overflow-hidden rounded-3xl bg-ink-900 p-6"
+                className="group relative flex aspect-[3/4] flex-col justify-end overflow-hidden rounded-2xl bg-ink-900 p-4 sm:rounded-3xl sm:p-6"
               >
                 <ProductImage
                   src={c.image_url}
@@ -121,9 +127,9 @@ export default async function HomePage() {
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-ink-950 via-ink-950/50 to-transparent" />
                 <div className="relative">
-                  <h3 className="text-xl font-extrabold text-white">{c.name}</h3>
-                  {c.description && <p className="mt-2 line-clamp-2 text-sm text-slate-300">{c.description}</p>}
-                  <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-neutral-300">
+                  <h3 className="text-base leading-tight font-extrabold text-white sm:text-xl">{c.name}</h3>
+                  {c.description && <p className="mt-2 hidden text-sm text-slate-300 sm:line-clamp-2">{c.description}</p>}
+                  <span className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-neutral-300 sm:mt-4 sm:text-sm">
                     Ver produtos <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                   </span>
                 </div>
@@ -146,7 +152,7 @@ export default async function HomePage() {
               Ver todos os produtos <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
-          <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-12 grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
             {featured.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}
@@ -219,6 +225,44 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* GALERIA */}
+      {galleryPreview.length > 0 && (
+        <section className="py-16 sm:py-24">
+          <div className="container-page">
+            <div className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-end">
+              <div>
+                <span className="eyebrow">Nossos trabalhos</span>
+                <h2 className="section-title mt-4">Galeria de fotos</h2>
+                <p className="mt-3 max-w-xl text-slate-500">Confira algumas peças que já saíram da nossa produção.</p>
+              </div>
+              <Link href="/galeria" className="btn btn-secondary">
+                Ver galeria completa <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+            <div className="mt-12 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
+              {galleryPreview.map((p) => (
+                <Link
+                  key={p.id}
+                  href="/galeria"
+                  className="group relative aspect-square overflow-hidden rounded-2xl bg-slate-100 ring-1 ring-slate-200 sm:rounded-3xl"
+                >
+                  <Image
+                    src={p.image_url}
+                    alt={p.caption ?? p.categoryName}
+                    fill
+                    sizes="(max-width: 768px) 50vw, 25vw"
+                    className="object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                  <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink-950/80 to-transparent p-3 text-xs font-semibold text-white opacity-0 transition group-hover:opacity-100 sm:text-sm">
+                    {p.caption ?? p.categoryName}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* DEPOIMENTOS */}
       {testimonials.length > 0 && (
         <section className="overflow-x-clip py-16 sm:py-24">
@@ -227,25 +271,26 @@ export default async function HomePage() {
               <span className="eyebrow">Depoimentos</span>
               <h2 className="section-title mt-4">Quem veste, recomenda</h2>
             </div>
-            <div className="mt-14 grid gap-6 md:grid-cols-3">
-              {testimonials.map((t) => (
-                <figure key={t.id} className="flex flex-col rounded-3xl border border-slate-200 bg-white p-7 shadow-sm">
-                  <div className="flex gap-0.5">
-                    {Array.from({ length: 5 }).map((_, i) => (
-                      <Star key={i} className={`h-4 w-4 ${i < t.rating ? "fill-amber-400 text-amber-400" : "text-slate-300"}`} />
-                    ))}
+            {/* Celular: carrossel automático e lento (pausa ao tocar) */}
+            <div className="relative -mx-4 mt-10 overflow-hidden motion-reduce:overflow-x-auto md:hidden" aria-label="Depoimentos de clientes">
+              <div
+                className="flex w-max animate-marquee hover:[animation-play-state:paused] active:[animation-play-state:paused] motion-reduce:animate-none"
+                style={{ animationDuration: `${Math.max(testimonials.length, 2) * 12}s` }}
+              >
+                {[...testimonials, ...testimonials].map((t, i) => (
+                  <div key={`${t.id}-${i}`} className="w-[80vw] max-w-sm shrink-0 pl-4" aria-hidden={i >= testimonials.length}>
+                    <TestimonialCard t={t} />
                   </div>
-                  <blockquote className="mt-4 flex-1 leading-relaxed text-slate-600">“{t.content}”</blockquote>
-                  <figcaption className="mt-6 flex items-center gap-3">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-100 font-bold text-brand-700">
-                      {t.name.charAt(0)}
-                    </span>
-                    <span>
-                      <span className="block font-bold text-slate-900">{t.name}</span>
-                      {t.company && <span className="block text-sm text-slate-500">{t.company}</span>}
-                    </span>
-                  </figcaption>
-                </figure>
+                ))}
+              </div>
+              <div className="pointer-events-none absolute inset-y-0 left-0 w-6 bg-gradient-to-r from-white to-transparent" />
+              <div className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-white to-transparent" />
+            </div>
+
+            {/* Tablet e desktop: grade */}
+            <div className="mt-14 hidden gap-6 md:grid md:grid-cols-3">
+              {testimonials.map((t) => (
+                <TestimonialCard key={t.id} t={t} />
               ))}
             </div>
           </div>
@@ -307,5 +352,27 @@ export default async function HomePage() {
         </div>
       </section>
     </>
+  );
+}
+
+function TestimonialCard({ t }: { t: Testimonial }) {
+  return (
+    <figure className="flex h-full flex-col rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7">
+      <div className="flex gap-0.5">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <Star key={i} className={`h-4 w-4 ${i < t.rating ? "fill-amber-400 text-amber-400" : "text-slate-300"}`} />
+        ))}
+      </div>
+      <blockquote className="mt-4 flex-1 leading-relaxed text-slate-600">“{t.content}”</blockquote>
+      <figcaption className="mt-6 flex items-center gap-3">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-100 font-bold text-brand-700">
+          {t.name.charAt(0)}
+        </span>
+        <span>
+          <span className="block font-bold text-slate-900">{t.name}</span>
+          {t.company && <span className="block text-sm text-slate-500">{t.company}</span>}
+        </span>
+      </figcaption>
+    </figure>
   );
 }

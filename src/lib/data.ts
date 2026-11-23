@@ -4,12 +4,14 @@ import {
   DEMO_BANNERS,
   DEMO_CATEGORIES,
   DEMO_FAQS,
+  DEMO_GALLERY_CATEGORIES,
+  DEMO_GALLERY_PHOTOS,
   DEMO_PRODUCTS,
   DEMO_QUOTES,
   DEMO_SETTINGS,
   DEMO_TESTIMONIALS,
 } from "./demo-data";
-import type { Banner, Category, Faq, Product, QuoteRequest, Settings, Testimonial } from "./types";
+import type { Banner, Category, Faq, GalleryCategory, GalleryPhoto, Product, QuoteRequest, Settings, Testimonial } from "./types";
 
 /**
  * Camada de dados do site público.
@@ -205,6 +207,31 @@ export async function getTestimonials(): Promise<Testimonial[]> {
     return DEMO_TESTIMONIALS;
   }
 }
+
+export interface GalleryCategoryWithPhotos extends GalleryCategory {
+  photos: GalleryPhoto[];
+}
+
+/** Galeria do site: categorias ativas com as fotos ativas (categorias sem foto ficam de fora). */
+export const getGallery = cache(async (): Promise<GalleryCategoryWithPhotos[]> => {
+  const demo = () =>
+    DEMO_GALLERY_CATEGORIES.map((c) => ({ ...c, photos: DEMO_GALLERY_PHOTOS.filter((p) => p.category_id === c.id) }));
+  if (!isSupabaseConfigured()) return demo();
+  try {
+    const supabase = createPublicClient();
+    const [cats, photos] = await Promise.all([
+      supabase.from("gallery_categories").select("*").eq("active", true).order("sort_order").order("name"),
+      supabase.from("gallery_photos").select("*").eq("active", true).order("sort_order").order("created_at"),
+    ]);
+    if (isSchemaMissingError(cats.error) || isSchemaMissingError(photos.error)) return [];
+    const list = (photos.data ?? []) as GalleryPhoto[];
+    return ((cats.data ?? []) as GalleryCategory[])
+      .map((c) => ({ ...c, photos: list.filter((p) => p.category_id === c.id) }))
+      .filter((c) => c.photos.length > 0);
+  } catch {
+    return [];
+  }
+});
 
 export async function getFaqs(): Promise<Faq[]> {
   if (!isSupabaseConfigured()) return DEMO_FAQS;

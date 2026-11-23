@@ -228,6 +228,34 @@ create table if not exists public.testimonials (
 );
 
 -- ---------------------------------------------------------------------
+-- GALERIA DE FOTOS (categorias + fotos dos trabalhos entregues)
+-- ---------------------------------------------------------------------
+create table if not exists public.gallery_categories (
+  id           uuid primary key default gen_random_uuid(),
+  name         text not null,
+  slug         text not null unique,
+  description  text,
+  sort_order   int not null default 0,
+  active       boolean not null default true,
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+
+create table if not exists public.gallery_photos (
+  id           uuid primary key default gen_random_uuid(),
+  category_id  uuid not null references public.gallery_categories (id) on delete cascade,
+  image_url    text not null,
+  caption      text,
+  sort_order   int not null default 0,
+  active       boolean not null default true,
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+
+create index if not exists gallery_categories_order_idx on public.gallery_categories (sort_order);
+create index if not exists gallery_photos_category_idx on public.gallery_photos (category_id, sort_order);
+
+-- ---------------------------------------------------------------------
 -- PERGUNTAS FREQUENTES
 -- ---------------------------------------------------------------------
 create table if not exists public.faqs (
@@ -272,7 +300,7 @@ insert into public.settings (id) values (1) on conflict (id) do nothing;
 do $$
 declare t text;
 begin
-  foreach t in array array['profiles','categories','size_chart_templates','products','quote_requests','banners','testimonials','faqs','settings']
+  foreach t in array array['profiles','categories','size_chart_templates','products','quote_requests','banners','testimonials','gallery_categories','gallery_photos','faqs','settings']
   loop
     execute format('drop trigger if exists set_updated_at on public.%I', t);
     execute format('create trigger set_updated_at before update on public.%I for each row execute function public.set_updated_at()', t);
@@ -284,7 +312,7 @@ end $$;
 -- ---------------------------------------------------------------------
 grant usage on schema public to anon, authenticated, service_role;
 
-grant select on public.categories, public.products, public.banners, public.testimonials, public.faqs, public.settings to anon;
+grant select on public.categories, public.products, public.banners, public.testimonials, public.gallery_categories, public.gallery_photos, public.faqs, public.settings to anon;
 grant insert on public.quote_requests to anon;
 
 grant select, insert, update, delete on
@@ -294,6 +322,8 @@ grant select, insert, update, delete on
   public.quote_requests,
   public.banners,
   public.testimonials,
+  public.gallery_categories,
+  public.gallery_photos,
   public.faqs
 to authenticated;
 
@@ -310,6 +340,8 @@ alter table public.products             enable row level security;
 alter table public.quote_requests       enable row level security;
 alter table public.banners              enable row level security;
 alter table public.testimonials         enable row level security;
+alter table public.gallery_categories   enable row level security;
+alter table public.gallery_photos       enable row level security;
 alter table public.faqs                 enable row level security;
 alter table public.settings             enable row level security;
 
@@ -331,7 +363,7 @@ create policy "profiles_delete_admin" on public.profiles
 do $$
 declare t text;
 begin
-  foreach t in array array['categories','products','banners','testimonials','faqs']
+  foreach t in array array['categories','products','banners','testimonials','gallery_categories','gallery_photos','faqs']
   loop
     execute format('drop policy if exists "%s_public_read" on public.%I', t, t);
     execute format('create policy "%s_public_read" on public.%I for select using (active = true or public.is_staff())', t, t);

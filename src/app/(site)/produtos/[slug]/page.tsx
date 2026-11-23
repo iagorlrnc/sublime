@@ -155,7 +155,7 @@ export default async function ProductPage({ params }: { params: Params }) {
         <section className="border-t border-slate-100 py-16">
           <div className="container-page">
             <h2 className="section-title">Você também pode gostar</h2>
-            <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-10 grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
               {related.map((p) => (
                 <ProductCard key={p.id} product={p} />
               ))}
