@@ -4,7 +4,8 @@ import { createServerClient } from "@supabase/ssr";
 /**
  * Roteamento por subdomínio:
  *  - admin.<dominio>/*  -> reescrito internamente para /admin/*
- *  - <dominio>/admin/*  -> bloqueado (404). O painel só é acessível pelo subdomínio.
+ *  - <dominio>/admin/*  -> bloqueado (404) no domínio próprio. Em *.vercel.app o painel
+ *    também abre por /admin enquanto não houver domínio próprio (ver isAdminPathAllowedHost).
  *
  * Também renova a sessão do Supabase e protege as rotas do painel.
  */
@@ -17,14 +18,27 @@ function isAdminHost(host: string) {
 }
 
 /**
- * /admin por caminho só nos endereços *.vercel.app de PREVIEW (deploys de teste).
- * Em produção o painel fica exclusivamente em admin.<domínio>.
- * Para liberar mesmo assim (ex.: antes de configurar o DNS), defina ALLOW_ADMIN_PATH=true.
+ * Domínio próprio configurado? (NEXT_PUBLIC_ROOT_DOMAIN com um domínio real,
+ * diferente de localhost e de *.vercel.app)
  */
-function isVercelPreviewHost(host: string) {
+function hasCustomDomain() {
+  const root = (process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "").split(":")[0].trim().toLowerCase();
+  return Boolean(root) && root !== "localhost" && !root.endsWith(".localhost") && !root.endsWith("vercel.app");
+}
+
+/**
+ * Painel por caminho (/admin) nos endereços *.vercel.app:
+ *  - Sem domínio próprio: liberado também em produção (é a única forma de acessar o painel).
+ *  - Com domínio próprio (NEXT_PUBLIC_ROOT_DOMAIN=seudominio.com.br): só nos deploys de PREVIEW;
+ *    em produção o painel volta a ficar exclusivamente em admin.<domínio>.
+ *  - ALLOW_ADMIN_PATH=true libera sempre; ALLOW_ADMIN_PATH=false bloqueia sempre.
+ */
+function isAdminPathAllowedHost(host: string) {
   const hostname = host.split(":")[0].toLowerCase();
   if (!hostname.endsWith(".vercel.app")) return false;
-  return process.env.ALLOW_ADMIN_PATH === "true" || process.env.VERCEL_ENV !== "production";
+  if (process.env.ALLOW_ADMIN_PATH === "true") return true;
+  if (process.env.ALLOW_ADMIN_PATH === "false") return false;
+  return process.env.VERCEL_ENV !== "production" || !hasCustomDomain();
 }
 
 export async function proxy(request: NextRequest) {
@@ -35,7 +49,7 @@ export async function proxy(request: NextRequest) {
   if (pathname === "/api/erros") return NextResponse.next();
 
   const subdomainAdmin = isAdminHost(host);
-  const pathAdmin = !subdomainAdmin && isVercelPreviewHost(host) && (pathname === "/admin" || pathname.startsWith("/admin/"));
+  const pathAdmin = !subdomainAdmin && isAdminPathAllowedHost(host) && (pathname === "/admin" || pathname.startsWith("/admin/"));
 
   // -------------------------------------------------------------- SITE PÚBLICO
   if (!subdomainAdmin && !pathAdmin) {
